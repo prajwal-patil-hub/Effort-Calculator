@@ -10,6 +10,7 @@ import { ACTIVITY_KEYS, ROLE_KEYS } from '../types';
 import type {
   AccuracyStats,
   ActivityKey,
+  DurationEstimate,
   EffortResult,
   Issue,
   IssueType,
@@ -148,6 +149,41 @@ export function ratesAreUnset(settings: Settings): boolean {
 }
 
 /* ------------------------------------------------------------------ */
+/* Duration — a different question from effort                         */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Convert effort into elapsed time.
+ *
+ *   workingDays = totalHours / (hoursPerDay × focusFactor)
+ *   elapsedDays = workingDays + blockedDays
+ *
+ * Effort answers "how much work is this?" and is what you cost. Duration
+ * answers "when is it done?" and is what you promise. They are computed apart
+ * on purpose: an issue stuck five days waiting on a vendor costs zero extra
+ * person-hours but still moves the date. Folding wait time into effort would
+ * inflate the invoice for work nobody did.
+ */
+export function calculateDuration(
+  totalHours: number,
+  blockedDays: number,
+  settings: Settings,
+): DurationEstimate {
+  const hoursPerDay = safeNumber(settings.hoursPerDay, 8) || 8;
+  // Guard the divisor: a focus factor of 0 would otherwise mean "never done".
+  const focus = Math.min(1, safeNumber(settings.focusFactor, 1) || 1);
+  const blocked = safeNumber(blockedDays);
+
+  const workingDays = safeNumber(totalHours) / (hoursPerDay * focus);
+
+  return {
+    workingDays,
+    blockedDays: blocked,
+    elapsedDays: workingDays + blocked,
+  };
+}
+
+/* ------------------------------------------------------------------ */
 /* The main entry point                                                */
 /* ------------------------------------------------------------------ */
 
@@ -155,10 +191,17 @@ export function ratesAreUnset(settings: Settings): boolean {
  * Estimate a single issue.
  *
  * Factor method:
- *   adjustedDev = baseHours × complexity × familiarity × impact
+ *   adjustedDev = baseHours × complexity × familiarity × impact × skill × clarity
  *   activity_i  = adjustedDev × ratio_i          (development's ratio is 1)
  *   subtotal    = Σ activity_i
- *   total       = subtotal × (1 + riskBuffer/100)
+ *   total       = subtotal × (1 + riskBuffer/100) + fixedOverheadHours
+ *
+ * Two things about that last line are deliberate:
+ *
+ *   - Fixed overhead is *added*, not scaled. Raising a change record costs the
+ *     same whether the fix is thirty minutes or three weeks.
+ *   - Contingency does *not* apply to it. A buffer covers unknowns in the
+ *     work; the approval paperwork is a known, fixed quantity.
  *
  * PERT and manual methods produce a total directly and therefore have no
  * activity breakdown; their role split comes from `settings.defaultRoleMix`.
@@ -174,6 +217,7 @@ export function calculateIssueEffort(
   let activities: Record<ActivityKey, number> | null = null;
   let subtotalHours = 0;
   let riskHours = 0;
+  let fixedOverheadHours = 0;
   let totalHours = 0;
   let pert: PertStats | null = null;
   let factors: EffortResult['factors'] = null;
@@ -185,17 +229,23 @@ export function calculateIssueEffort(
       const complexity = findLevel(settings.complexityLevels, issue.complexityId);
       const familiarity = findLevel(settings.familiarityLevels, issue.familiarityId);
       const impact = findLevel(settings.impactLevels, issue.impactId);
+      const skill = findLevel(settings.skillLevels, issue.skillId);
+      const clarity = findLevel(settings.clarityLevels, issue.clarityId);
 
       if (!complexity) warnings.push('Complexity level missing — treated as ×1.');
       if (!familiarity) warnings.push('Familiarity level missing — treated as ×1.');
       if (!impact) warnings.push('Impact level missing — treated as ×1.');
-
+      // Skill and clarity are newer than the rest of the model, so a document
+      // saved before they existed simply has no value for them. Treating that
+      // as ×1 keeps every older estimate exactly as it was.
       const cMul = complexity ? safeNumber(complexity.multiplier, 1) : 1;
       const fMul = familiarity ? safeNumber(familiarity.multiplier, 1) : 1;
       const iMul = impact ? safeNumber(impact.multiplier, 1) : 1;
+      const sMul = skill ? safeNumber(skill.multiplier, 1) : 1;
+      const qMul = clarity ? safeNumber(clarity.multiplier, 1) : 1;
       const baseHours = safeNumber(issueType.baseHours);
 
-      const adjustedDevelopmentHours = baseHours * cMul * fMul * iMul;
+      const adjustedDevelopmentHours = baseHours * cMul * fMul * iMul * sMul * qMul;
 
       activities = emptyActivityMap();
       for (const key of ACTIVITY_KEYS) {
@@ -204,17 +254,22 @@ export function calculateIssueEffort(
 
       subtotalHours = ACTIVITY_KEYS.reduce((sum, k) => sum + activities![k], 0);
       riskHours = subtotalHours * (safeNumber(issue.riskBuffer) / 100);
-      totalHours = subtotalHours + riskHours;
+      fixedOverheadHours = safeNumber(issueType.fixedOverheadHours);
+      totalHours = subtotalHours + riskHours + fixedOverheadHours;
 
       factors = {
         baseHours,
         complexity: cMul,
         familiarity: fMul,
         impact: iMul,
+        skill: sMul,
+        clarity: qMul,
         adjustedDevelopmentHours,
       };
 
-      if (baseHours === 0) warnings.push('This issue type has a baseline of 0 hours.');
+      if (baseHours === 0 && fixedOverheadHours === 0) {
+        warnings.push('This issue type has a baseline of 0 hours.');
+      }
     }
   } else if (issue.method === 'pert') {
     const o = safeNumber(issue.optimistic);
@@ -240,16 +295,25 @@ export function calculateIssueEffort(
     totalHours = manual;
   }
 
-  // The contingency buffer is real work by real people, so it has to reach the
-  // role split too — otherwise `hoursByRole` would sum to the pre-buffer
-  // subtotal and every cost figure would be understated by the buffer amount.
-  // Spreading it pro-rata across activities keeps the role mix unchanged.
+  // Every hour has to reach a role, or cost silently understates the estimate.
+  // There are two differently-shaped components to place:
+  //
+  //   - the variable work plus its contingency, spread across the activity
+  //     matrix (contingency pro-rata, so the role mix is unchanged);
+  //   - the fixed process overhead, which is approval and paperwork rather
+  //     than any of the nine activities, so it gets its own mix.
   let hoursByRole: RoleSplit;
   if (activities) {
-    const scale = subtotalHours > 0 ? totalHours / subtotalHours : 1;
+    const variableWithRisk = subtotalHours + riskHours;
+    const scale = subtotalHours > 0 ? variableWithRisk / subtotalHours : 1;
     const scaled = emptyActivityMap();
     for (const key of ACTIVITY_KEYS) scaled[key] = activities[key] * scale;
     hoursByRole = allocateActivityHoursToRoles(scaled, settings);
+
+    if (fixedOverheadHours > 0) {
+      const overheadSplit = normaliseSplit(settings.overheadRoleMix ?? settings.defaultRoleMix);
+      for (const role of ROLE_KEYS) hoursByRole[role] += fixedOverheadHours * overheadSplit[role];
+    }
   } else {
     hoursByRole = allocateTotalHoursToRoles(totalHours, settings);
   }
@@ -260,6 +324,7 @@ export function calculateIssueEffort(
     activities,
     subtotalHours,
     riskHours,
+    fixedOverheadHours,
     totalHours,
     totalDays: totalHours / hoursPerDay,
     hoursByRole,
@@ -267,6 +332,7 @@ export function calculateIssueEffort(
     totalCost: sumSplit(costByRole),
     pert,
     factors,
+    duration: calculateDuration(totalHours, issue.blockedDays, settings),
     warnings,
   };
 }
@@ -290,7 +356,9 @@ export function calculatePortfolioTotals(
   let totalHours = 0;
   let totalCost = 0;
   let contingencyHours = 0;
+  let fixedOverheadHours = 0;
   let unbrokenDownHours = 0;
+  let totalElapsedDays = 0;
 
   for (const issue of issues) {
     const result = results.get(issue.id);
@@ -298,6 +366,7 @@ export function calculatePortfolioTotals(
 
     totalHours += result.totalHours;
     totalCost += result.totalCost;
+    totalElapsedDays += result.duration.elapsedDays;
 
     for (const role of ROLE_KEYS) {
       hoursByRole[role] += result.hoursByRole[role];
@@ -307,6 +376,7 @@ export function calculatePortfolioTotals(
     if (result.activities) {
       for (const key of ACTIVITY_KEYS) hoursByActivity[key] += result.activities[key];
       contingencyHours += result.riskHours;
+      fixedOverheadHours += result.fixedOverheadHours;
     } else {
       unbrokenDownHours += result.totalHours;
     }
@@ -345,7 +415,9 @@ export function calculatePortfolioTotals(
     costByRole,
     hoursByActivity,
     contingencyHours,
+    fixedOverheadHours,
     unbrokenDownHours,
+    totalElapsedDays,
     hoursByType: [...typeBuckets.values()].sort((a, b) => b.hours - a.hours),
     hoursByComplexity: [...complexityBuckets.values()].sort((a, b) => b.hours - a.hours),
   };

@@ -75,6 +75,16 @@ export interface IssueType {
   baseHours: number;
   /** Activity hours as a multiple of adjusted development hours. */
   ratios: ActivityRatios;
+  /**
+   * Flat process hours for this type — change control, security or
+   * architecture review, audit evidence, release paperwork.
+   *
+   * This is deliberately NOT a ratio. Raising a change record costs roughly
+   * the same whether the fix is thirty minutes or three weeks, so scaling it
+   * with the size of the work systematically under-estimates small tickets
+   * and over-estimates large ones.
+   */
+  fixedOverheadHours: number;
   /** Default contingency percentage applied on top of the activity subtotal. */
   defaultRiskBuffer: number;
   /** Short note explaining why this type's shape looks the way it does. */
@@ -101,14 +111,27 @@ export interface Settings {
   hoursPerDay: number;
   currencyCode: string;
   currencySymbol: string;
+  /**
+   * Fraction of a working day actually spent on the issue in front of you,
+   * after meetings, interruptions and context-switching. Converts effort
+   * (person-hours) into duration (elapsed working days). It never changes the
+   * effort figure itself.
+   */
+  focusFactor: number;
   roles: Record<RoleKey, RoleConfig>;
   /** Fraction of each activity's hours performed by each role. Rows sum to 1. */
   roleWeights: Record<ActivityKey, RoleSplit>;
   /** Role split applied to PERT and manual estimates, which have no breakdown. */
   defaultRoleMix: RoleSplit;
+  /** Role split for fixed process overhead — approvals, reviews, audit trail. */
+  overheadRoleMix: RoleSplit;
   complexityLevels: MultiplierLevel[];
   familiarityLevels: MultiplierLevel[];
   impactLevels: MultiplierLevel[];
+  /** Experience of whoever picks the issue up. Separate from codebase familiarity. */
+  skillLevels: MultiplierLevel[];
+  /** How well defined the issue is — reproducibility for bugs, clarity for changes. */
+  clarityLevels: MultiplierLevel[];
 }
 
 export interface Issue {
@@ -123,8 +146,19 @@ export interface Issue {
   complexityId: string;
   familiarityId: string;
   impactId: string;
+  /** Experience level of whoever is doing the work. Defaults to the neutral level. */
+  skillId: string;
+  /** How well defined the issue is. Defaults to the neutral level. */
+  clarityId: string;
   /** Contingency percentage. Seeded from the issue type, then editable. */
   riskBuffer: number;
+
+  /**
+   * Calendar days the issue is expected to sit blocked — waiting on a vendor,
+   * an environment, or an approval queue. Adds zero person-hours; it moves the
+   * finish date, not the cost.
+   */
+  blockedDays: number;
 
   // --- Three-point (PERT) inputs, in hours ---
   optimistic: number;
@@ -159,17 +193,37 @@ export interface FactorTrace {
   complexity: number;
   familiarity: number;
   impact: number;
+  skill: number;
+  clarity: number;
   adjustedDevelopmentHours: number;
+}
+
+/**
+ * Elapsed time, which is a different question from effort.
+ *
+ * Effort is person-hours — what you cost and bill. Duration is calendar days —
+ * what you promise. Blocked time inflates the second without touching the
+ * first, which is exactly why they are modelled apart.
+ */
+export interface DurationEstimate {
+  /** Effort spread over a realistic working day. */
+  workingDays: number;
+  /** Days spent waiting on something outside the team. */
+  blockedDays: number;
+  /** workingDays + blockedDays. */
+  elapsedDays: number;
 }
 
 export interface EffortResult {
   method: EstimationMethod;
   /** Per-activity hours. Only the factor method produces a breakdown. */
   activities: Record<ActivityKey, number> | null;
-  /** Sum of activity hours, before contingency. */
+  /** Sum of activity hours, before contingency and before fixed overhead. */
   subtotalHours: number;
-  /** Hours added by the risk buffer. */
+  /** Hours added by the risk buffer. Applies to the variable work only. */
   riskHours: number;
+  /** Flat process hours from the issue type. Not scaled, not buffered. */
+  fixedOverheadHours: number;
   totalHours: number;
   totalDays: number;
   hoursByRole: RoleSplit;
@@ -177,6 +231,7 @@ export interface EffortResult {
   totalCost: number;
   pert: PertStats | null;
   factors: FactorTrace | null;
+  duration: DurationEstimate;
   /** Non-fatal problems with the inputs, shown next to the row. */
   warnings: string[];
 }
@@ -197,6 +252,13 @@ export interface PortfolioTotals {
   hoursByActivity: Record<ActivityKey, number>;
   /** Hours contributed by risk buffers across all factor-driven issues. */
   contingencyHours: number;
+  /** Flat process hours summed across all factor-driven issues. */
+  fixedOverheadHours: number;
+  /**
+   * Elapsed working days if every issue ran one after another. Blocked time is
+   * included, so this exceeds `totalDays` whenever anything is waiting.
+   */
+  totalElapsedDays: number;
   /** Hours from PERT and manual issues, which have no activity breakdown. */
   unbrokenDownHours: number;
   hoursByType: { typeId: string; typeName: string; hours: number; count: number }[];

@@ -6,9 +6,11 @@
  */
 
 import {
+  DEFAULT_CLARITY_ID,
   DEFAULT_COMPLEXITY_ID,
   DEFAULT_FAMILIARITY_ID,
   DEFAULT_IMPACT_ID,
+  DEFAULT_SKILL_ID,
   DEFAULT_ISSUE_TYPES,
   DEFAULT_SETTINGS,
   SCHEMA_VERSION,
@@ -44,7 +46,10 @@ export function blankIssue(issueTypes: IssueType[], settings: Settings): Issue {
     complexityId: pick(settings.complexityLevels, DEFAULT_COMPLEXITY_ID),
     familiarityId: pick(settings.familiarityLevels, DEFAULT_FAMILIARITY_ID),
     impactId: pick(settings.impactLevels, DEFAULT_IMPACT_ID),
+    skillId: pick(settings.skillLevels ?? [], DEFAULT_SKILL_ID),
+    clarityId: pick(settings.clarityLevels ?? [], DEFAULT_CLARITY_ID),
     riskBuffer: type?.defaultRiskBuffer ?? 15,
+    blockedDays: 0,
     optimistic: 0,
     mostLikely: 0,
     pessimistic: 0,
@@ -72,6 +77,7 @@ export function blankIssueType(): IssueType {
       deployment: 0.1,
       documentation: 0.1,
     },
+    fixedOverheadHours: 1,
     defaultRiskBuffer: 15,
     rationale: '',
     builtIn: false,
@@ -97,6 +103,7 @@ export function reconcile(raw: unknown): PersistedState {
     roles: { ...base.settings.roles, ...(loaded.settings?.roles ?? {}) },
     roleWeights: { ...base.settings.roleWeights, ...(loaded.settings?.roleWeights ?? {}) },
     defaultRoleMix: { ...base.settings.defaultRoleMix, ...(loaded.settings?.defaultRoleMix ?? {}) },
+    overheadRoleMix: { ...base.settings.overheadRoleMix, ...(loaded.settings?.overheadRoleMix ?? {}) },
     complexityLevels: loaded.settings?.complexityLevels?.length
       ? loaded.settings.complexityLevels
       : base.settings.complexityLevels,
@@ -106,10 +113,27 @@ export function reconcile(raw: unknown): PersistedState {
     impactLevels: loaded.settings?.impactLevels?.length
       ? loaded.settings.impactLevels
       : base.settings.impactLevels,
+    // Added in schema v2. A v1 document has neither, so it inherits the
+    // shipped tables — whose neutral levels are x1, leaving old estimates
+    // numerically unchanged.
+    skillLevels: loaded.settings?.skillLevels?.length
+      ? loaded.settings.skillLevels
+      : base.settings.skillLevels,
+    clarityLevels: loaded.settings?.clarityLevels?.length
+      ? loaded.settings.clarityLevels
+      : base.settings.clarityLevels,
   };
 
   const issueTypes =
-    Array.isArray(loaded.issueTypes) && loaded.issueTypes.length ? loaded.issueTypes : base.issueTypes;
+    Array.isArray(loaded.issueTypes) && loaded.issueTypes.length
+      ? loaded.issueTypes.map((t) => ({
+          ...t,
+          // A v1 catalog has no fixed overhead. Defaulting to 0 rather than to
+          // the shipped figure means upgrading never changes a saved estimate
+          // behind the user's back; they opt in via "Restore built-ins".
+          fixedOverheadHours: Number.isFinite(t?.fixedOverheadHours) ? t.fixedOverheadHours : 0,
+        }))
+      : base.issueTypes;
 
   const template = blankIssue(issueTypes, settings);
   const issues = Array.isArray(loaded.issues)

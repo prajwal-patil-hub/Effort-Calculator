@@ -18,7 +18,7 @@ export function SettingsView() {
   }
 
   function setLevels(
-    key: 'complexityLevels' | 'familiarityLevels' | 'impactLevels',
+    key: 'complexityLevels' | 'familiarityLevels' | 'impactLevels' | 'skillLevels' | 'clarityLevels',
     id: string,
     multiplier: number,
   ) {
@@ -56,6 +56,20 @@ export function SettingsView() {
                 onChange={(v) => patch({ hoursPerDay: v ?? 8 })}
               />
               <span className="faint">Used to convert hours into person-days.</span>
+            </label>
+
+            <label className="field">
+              Focus factor (%)
+              <NumberField
+                value={Math.round(settings.focusFactor * 100)}
+                min={5}
+                max={100}
+                step={5}
+                onChange={(v) => patch({ focusFactor: Math.min(1, (v ?? 65) / 100) })}
+              />
+              <span className="faint">
+                Share of the day actually spent on the issue. Affects elapsed days only — never effort or cost.
+              </span>
             </label>
 
             <label className="field">
@@ -149,6 +163,18 @@ export function SettingsView() {
           levels={settings.impactLevels}
           onChange={(id, m) => setLevels('impactLevels', id, m)}
         />
+        <MultiplierCard
+          title="Skill / seniority"
+          note="Experience of whoever picks the issue up — separate from how well they know this codebase."
+          levels={settings.skillLevels}
+          onChange={(id, m) => setLevels('skillLevels', id, m)}
+        />
+        <MultiplierCard
+          title="Clarity / reproducibility"
+          note="How well defined the issue is on arrival. Usually the largest unknown on a production defect."
+          levels={settings.clarityLevels}
+          onChange={(id, m) => setLevels('clarityLevels', id, m)}
+        />
       </div>
 
       {/* ---------------- Role weight matrix ---------------- */}
@@ -230,6 +256,34 @@ export function SettingsView() {
                     {round2(ROLE_KEYS.reduce((s, r) => s + settings.defaultRoleMix[r], 0))}
                   </td>
                 </tr>
+                <tr>
+                  <td>
+                    <strong>Fixed process overhead</strong>
+                    <div className="small faint">approvals, reviews and audit trail</div>
+                  </td>
+                  {ROLE_KEYS.map((role) => (
+                    <td key={role}>
+                      <NumberField
+                        value={settings.overheadRoleMix[role]}
+                        step={0.05}
+                        max={10}
+                        ariaLabel={`overhead mix ${role}`}
+                        onChange={(v) =>
+                          patch({ overheadRoleMix: { ...settings.overheadRoleMix, [role]: v ?? 0 } })
+                        }
+                      />
+                    </td>
+                  ))}
+                  <td
+                    className={
+                      Math.abs(ROLE_KEYS.reduce((s, r) => s + settings.overheadRoleMix[r], 0) - 1) < 0.001
+                        ? 'row-sum-ok'
+                        : 'row-sum-bad'
+                    }
+                  >
+                    {round2(ROLE_KEYS.reduce((s, r) => s + settings.overheadRoleMix[r], 0))}
+                  </td>
+                </tr>
               </tbody>
             </table>
           </div>
@@ -268,9 +322,15 @@ export function SettingsView() {
                   <div className="type-name">{type.name}</div>
                   <div className="type-meta">
                     {type.baseHours} h base · ×{round2(ratioSum)} across activities ·{' '}
-                    {type.defaultRiskBuffer}% contingency ·{' '}
-                    <strong>{round2(type.baseHours * ratioSum * (1 + type.defaultRiskBuffer / 100))} h</strong> at
-                    medium/familiar/1-module
+                    {type.defaultRiskBuffer}% contingency · +{type.fixedOverheadHours ?? 0} h process ·{' '}
+                    <strong>
+                      {round2(
+                        type.baseHours * ratioSum * (1 + type.defaultRiskBuffer / 100) +
+                          (type.fixedOverheadHours ?? 0),
+                      )}{' '}
+                      h
+                    </strong>{' '}
+                    at medium/familiar/1-module
                     {used > 0 && ` · used by ${used} issue${used === 1 ? '' : 's'}`}
                   </div>
                 </div>
@@ -396,7 +456,8 @@ function TypeEditor({
 
   const ratioSum = ACTIVITY_KEYS.reduce((s, k) => s + (draft.ratios[k] ?? 0), 0);
   const subtotal = draft.baseHours * ratioSum;
-  const total = subtotal * (1 + draft.defaultRiskBuffer / 100);
+  const overhead = draft.fixedOverheadHours ?? 0;
+  const total = subtotal * (1 + draft.defaultRiskBuffer / 100) + overhead;
 
   return (
     <Modal
@@ -443,6 +504,17 @@ function TypeEditor({
             onChange={(v) => setDraft({ ...draft, defaultRiskBuffer: v ?? 0 })}
           />
         </label>
+        <label className="field">
+          Fixed process hours
+          <NumberField
+            value={draft.fixedOverheadHours ?? 0}
+            step={0.25}
+            onChange={(v) => setDraft({ ...draft, fixedOverheadHours: v ?? 0 })}
+          />
+          <span className="faint">
+            Change control, review, audit evidence. Added flat — not scaled by size, not buffered.
+          </span>
+        </label>
       </div>
 
       <hr className="divider" />
@@ -475,8 +547,9 @@ function TypeEditor({
           <strong>
             {round2(total)} h ({round2(total / (settings.hoursPerDay || 8))} person-days)
           </strong>
-          {' '}— {draft.baseHours} h development × {round2(ratioSum)} across activities = {round2(subtotal)} h, plus{' '}
-          {draft.defaultRiskBuffer}% contingency.
+          {' '}— {draft.baseHours} h development × {round2(ratioSum)} across activities = {round2(subtotal)} h,
+          plus {draft.defaultRiskBuffer}% contingency
+          {overhead > 0 ? `, plus ${round2(overhead)} h flat process overhead` : ''}.
         </span>
       </div>
 

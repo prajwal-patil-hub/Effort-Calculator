@@ -29,7 +29,7 @@ import type {
 } from './types';
 
 export const STORAGE_KEY = 'effort-calculator/state';
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
 
 /**
  * Build an activity ratio set. `development` is always 1 by definition - it is
@@ -55,6 +55,7 @@ export const DEFAULT_ISSUE_TYPES: IssueType[] = [
       deployment: 0.4,
       documentation: 0.25,
     }),
+    fixedOverheadHours: 2, // Emergency change record, incident review and RCA sign-off.
     defaultRiskBuffer: 30,
     rationale:
       'Service is down or unusable. The fix is often small; finding it is not. Analysis matches development 1:1, the release path is out-of-band, and a root-cause document is expected afterwards.',
@@ -75,6 +76,7 @@ export const DEFAULT_ISSUE_TYPES: IssueType[] = [
       deployment: 0.15,
       documentation: 0.1,
     }),
+    fixedOverheadHours: 1, // Standard change record and approval.
     defaultRiskBuffer: 20,
     rationale:
       'Major function broken with a painful or no workaround. Still investigation-heavy, but it rides the normal release train rather than an emergency one.',
@@ -95,6 +97,7 @@ export const DEFAULT_ISSUE_TYPES: IssueType[] = [
       deployment: 0.1,
       documentation: 0.05,
     }),
+    fixedOverheadHours: 0.5, // Standard change record.
     defaultRiskBuffer: 15,
     rationale:
       'Reproducible defect with a workaround available. Reproduction steps are usually reliable, so investigation is roughly half of development.',
@@ -115,6 +118,7 @@ export const DEFAULT_ISSUE_TYPES: IssueType[] = [
       deployment: 0.1,
       documentation: 0.05,
     }),
+    fixedOverheadHours: 0.25, // Minimal paperwork, but never actually zero.
     defaultRiskBuffer: 10,
     rationale:
       'Typos, alignment, minor wording. The fix is trivial, but it still has to be reviewed, regression-tested and shipped — which is why it is never actually "five minutes".',
@@ -135,6 +139,7 @@ export const DEFAULT_ISSUE_TYPES: IssueType[] = [
       deployment: 0.6,
       documentation: 0.3,
     }),
+    fixedOverheadHours: 3, // Out-of-band CAB, approvals, stakeholder comms and post-release verification sign-off.
     defaultRiskBuffer: 30,
     rationale:
       'Out-of-band production release. The process overhead — approvals, change record, coordinated deploy, verification, comms — outweighs the code change itself.',
@@ -155,6 +160,7 @@ export const DEFAULT_ISSUE_TYPES: IssueType[] = [
       deployment: 0.1,
       documentation: 0.1,
     }),
+    fixedOverheadHours: 2, // Change record, stakeholder approval and UAT sign-off.
     defaultRiskBuffer: 15,
     rationale:
       'A requested modification to agreed behaviour. The requirement is known up front, so analysis is light relative to a defect — but UAT sign-off is expected because a stakeholder asked for it.',
@@ -175,6 +181,7 @@ export const DEFAULT_ISSUE_TYPES: IssueType[] = [
       deployment: 0.08,
       documentation: 0.1,
     }),
+    fixedOverheadHours: 1.5, // Change record and approval.
     defaultRiskBuffer: 15,
     rationale:
       'Improvement to something that already works. Existing code and tests give a head start, so the whole shape is lighter than a new feature.',
@@ -195,6 +202,7 @@ export const DEFAULT_ISSUE_TYPES: IssueType[] = [
       deployment: 0.1,
       documentation: 0.15,
     }),
+    fixedOverheadHours: 4, // Architecture review, security review and multiple sign-offs.
     defaultRiskBuffer: 20,
     rationale:
       'Net-new capability. Design carries real weight here, and both UAT and documentation are unavoidable because nobody has seen this behaviour before.',
@@ -215,6 +223,7 @@ export const DEFAULT_ISSUE_TYPES: IssueType[] = [
       deployment: 0.35,
       documentation: 0.25,
     }),
+    fixedOverheadHours: 3, // Four-eyes script approval, DBA sign-off and a permanent audit record.
     defaultRiskBuffer: 25,
     rationale:
       'Correcting production data. Establishing the blast radius is most of the work, the script gets four-eyes review, and a rollback plan plus an audit trail are mandatory. Cheap to write, expensive to get wrong.',
@@ -235,6 +244,7 @@ export const DEFAULT_ISSUE_TYPES: IssueType[] = [
       deployment: 0.4,
       documentation: 0.2,
     }),
+    fixedOverheadHours: 1.5, // Change record and approval — most of the cost of a small config edit.
     defaultRiskBuffer: 15,
     rationale:
       'A flag, threshold or endpoint change. Almost no development, but it is deployment- and verification-dominated — and it needs to be recorded so the next person knows why the value changed.',
@@ -255,6 +265,7 @@ export const DEFAULT_ISSUE_TYPES: IssueType[] = [
       deployment: 0.08,
       documentation: 0.1,
     }),
+    fixedOverheadHours: 1, // Change record; usually no external approval needed.
     defaultRiskBuffer: 25,
     rationale:
       'Behaviour must not change, which makes proving it the expensive part. Unit testing and regression are the highest of any type; UAT is minimal because users should notice nothing.',
@@ -275,6 +286,7 @@ export const DEFAULT_ISSUE_TYPES: IssueType[] = [
       deployment: 0.3,
       documentation: 0.3,
     }),
+    fixedOverheadHours: 3, // Security review plus audit evidence for the compliance trail.
     defaultRiskBuffer: 25,
     rationale:
       'Dependency upgrades and vulnerability remediation. Review is the heaviest of any type because a wrong fix is worse than none, and evidence has to be documented for audit.',
@@ -295,6 +307,7 @@ export const DEFAULT_ISSUE_TYPES: IssueType[] = [
       deployment: 0.15,
       documentation: 0.2,
     }),
+    fixedOverheadHours: 1.5, // Change record and a performance sign-off.
     defaultRiskBuffer: 30,
     rationale:
       'Profiling and measurement equal development effort, and verification means load testing rather than functional testing. High contingency: the first bottleneck you find is rarely the only one.',
@@ -315,6 +328,7 @@ export const DEFAULT_ISSUE_TYPES: IssueType[] = [
       deployment: 0,
       documentation: 0.6,
     }),
+    fixedOverheadHours: 0.5, // Write-up circulation only; no change control.
     defaultRiskBuffer: 0,
     rationale:
       'Deliberately time-boxed research. The deliverable is a recommendation, not shippable code — hence heavy analysis and documentation, no QA, and no contingency (you stop when the box runs out).',
@@ -335,6 +349,37 @@ export const DEFAULT_FAMILIARITY_LEVELS: MultiplierLevel[] = [
   { id: 'familiar', label: 'Familiar', multiplier: 1.0, hint: 'The reference point. Worked in it before, know where things live.' },
   { id: 'some', label: 'Some exposure', multiplier: 1.3, hint: 'Seen it in passing. Expect real time spent reading before writing.' },
   { id: 'unfamiliar', label: 'New / legacy / undocumented', multiplier: 1.8, hint: 'No prior context, no docs, possibly no original author still around.' },
+];
+
+/**
+ * Experience of whoever picks the issue up.
+ *
+ * Deliberately separate from familiarity: a principal engineer who has never
+ * seen this service is fast at *reasoning* and slow at *locating*. Multiplying
+ * the two captures that, where a single "experience" slider could not.
+ *
+ * Senior is the reference point at 1.00, because that is who the baselines
+ * assume — set it elsewhere if your typical assignee is not a senior.
+ */
+export const DEFAULT_SKILL_LEVELS: MultiplierLevel[] = [
+  { id: 'principal', label: 'Principal / Expert', multiplier: 0.8, hint: 'Reaches the right approach immediately and rarely needs a second attempt.' },
+  { id: 'senior', label: 'Senior', multiplier: 1.0, hint: 'The reference point. Works independently, sound judgement, little rework.' },
+  { id: 'mid', label: 'Mid-level', multiplier: 1.35, hint: 'Delivers independently but needs review cycles and occasional direction.' },
+  { id: 'junior', label: 'Junior', multiplier: 1.9, hint: 'Needs guidance, more review iterations, and time to learn as they go.' },
+];
+
+/**
+ * How well defined the issue is when it reaches the developer.
+ *
+ * For defects this is reproducibility; for change requests it is requirement
+ * clarity. It is the dominant unknown in production support — "it is sometimes
+ * slow" and "here is a stack trace" are not the same job.
+ */
+export const DEFAULT_CLARITY_LEVELS: MultiplierLevel[] = [
+  { id: 'clear', label: 'Fully specified / reliable repro', multiplier: 1.0, hint: 'The reference point. Stack trace, steps, or a signed-off requirement.' },
+  { id: 'mostly', label: 'Mostly clear, minor gaps', multiplier: 1.25, hint: 'Enough to start; a few questions to answer along the way.' },
+  { id: 'vague', label: 'Vague — needs investigation first', multiplier: 1.6, hint: 'Report or requirement is thin. Expect real time just establishing what is being asked.' },
+  { id: 'intermittent', label: 'Intermittent / cannot reproduce', multiplier: 2.5, hint: 'No reliable trigger. The bulk of the effort goes into making it happen on demand.' },
 ];
 
 export const DEFAULT_IMPACT_LEVELS: MultiplierLevel[] = [
@@ -363,6 +408,22 @@ export const DEFAULT_ROLE_WEIGHTS: Settings['roleWeights'] = {
 /** Applied to PERT and manual estimates, which carry no activity breakdown. */
 export const DEFAULT_ROLE_MIX: RoleSplit = { dev: 0.6, qa: 0.25, ba: 0.1, devops: 0.05 };
 
+/**
+ * Who absorbs the fixed process overhead. Raising a change record and chasing
+ * approvals is mostly developer and analyst time, with the release engineer
+ * picking up the deployment paperwork.
+ */
+export const DEFAULT_OVERHEAD_ROLE_MIX: RoleSplit = { dev: 0.4, qa: 0.1, ba: 0.3, devops: 0.2 };
+
+/**
+ * Fraction of a working day genuinely spent on the issue at hand.
+ *
+ * 0.65 is a common planning figure once stand-ups, meetings, code review for
+ * others, interruptions and context-switching are taken out. It converts
+ * effort into elapsed time and never alters the effort figure itself.
+ */
+export const DEFAULT_FOCUS_FACTOR = 0.65;
+
 export const CURRENCY_PRESETS = [
   { code: 'INR', symbol: '₹' },
   { code: 'USD', symbol: '$' },
@@ -376,6 +437,7 @@ export const DEFAULT_SETTINGS: Settings = {
   hoursPerDay: 8,
   currencyCode: 'INR',
   currencySymbol: '₹',
+  focusFactor: DEFAULT_FOCUS_FACTOR,
   // Rates start at zero deliberately. Inventing a plausible-looking rate would
   // produce plausible-looking costs that mean nothing.
   roles: {
@@ -386,11 +448,18 @@ export const DEFAULT_SETTINGS: Settings = {
   },
   roleWeights: DEFAULT_ROLE_WEIGHTS,
   defaultRoleMix: DEFAULT_ROLE_MIX,
+  overheadRoleMix: DEFAULT_OVERHEAD_ROLE_MIX,
   complexityLevels: DEFAULT_COMPLEXITY_LEVELS,
   familiarityLevels: DEFAULT_FAMILIARITY_LEVELS,
   impactLevels: DEFAULT_IMPACT_LEVELS,
+  skillLevels: DEFAULT_SKILL_LEVELS,
+  clarityLevels: DEFAULT_CLARITY_LEVELS,
 };
 
+// Neutral reference levels — every one of these is ×1.00, so a newly added
+// issue produces the same figure it would have before these factors existed.
 export const DEFAULT_COMPLEXITY_ID = 'medium';
 export const DEFAULT_FAMILIARITY_ID = 'familiar';
 export const DEFAULT_IMPACT_ID = 'single';
+export const DEFAULT_SKILL_ID = 'senior';
+export const DEFAULT_CLARITY_ID = 'clear';

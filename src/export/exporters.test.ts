@@ -58,7 +58,10 @@ describe('CSV round-trip', () => {
       complexityId: 'high',
       familiarityId: 'unfamiliar',
       impactId: 'few',
+      skillId: 'junior',
+      clarityId: 'intermittent',
       riskBuffer: 30,
+      blockedDays: 4,
       actualHours: 40,
       notes: 'multi\nline note',
     },
@@ -99,6 +102,9 @@ describe('CSV round-trip', () => {
     expect(a.familiarityId).toBe('unfamiliar');
     expect(a.impactId).toBe('few');
     expect(a.riskBuffer).toBe(30);
+    expect(a.skillId).toBe('junior');
+    expect(a.clarityId).toBe('intermittent');
+    expect(a.blockedDays).toBe(4);
     expect(a.actualHours).toBe(40);
     expect(a.notes).toBe('multi\nline note');
 

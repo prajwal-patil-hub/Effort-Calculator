@@ -74,6 +74,11 @@ export function DashboardView() {
       totals.contingencyHours > 0 ? [{ name: 'Contingency', hours: round2(totals.contingencyHours) }] : [],
     )
     .concat(
+      totals.fixedOverheadHours > 0
+        ? [{ name: 'Process overhead', hours: round2(totals.fixedOverheadHours) }]
+        : [],
+    )
+    .concat(
       totals.unbrokenDownHours > 0
         ? [{ name: 'PERT / manual', hours: round2(totals.unbrokenDownHours) }]
         : [],
@@ -140,6 +145,13 @@ export function DashboardView() {
           <div className="k">Person-days</div>
           <div className="v">{round2(totals.totalDays)} d</div>
           <div className="sub">at {settings.hoursPerDay} h per day</div>
+        </div>
+        <div className="kpi">
+          <div className="k">Elapsed, in sequence</div>
+          <div className="v">{round2(totals.totalElapsedDays)} d</div>
+          <div className="sub">
+            at {Math.round(settings.focusFactor * 100)}% focus, blocked time included
+          </div>
         </div>
         <div className="kpi">
           <div className="k">Estimated cost</div>

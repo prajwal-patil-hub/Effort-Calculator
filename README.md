@@ -5,8 +5,9 @@ requests, data fixes, security patches — and get a number you can defend in a 
 
 Most estimates are wrong because they only count coding time. This tool makes the whole chain visible:
 investigation, design, development, unit tests, code review and rework, QA and regression, UAT support,
-deployment and documentation, plus a contingency buffer. Then it rolls the list up into person-days, cost
-by role, charts, and — once you log what things really took — a measure of how good your estimates are.
+deployment and documentation, plus a contingency buffer and the flat cost of change control. Then it
+rolls the list up into person-days, elapsed calendar days, cost by role, charts, and — once you log what
+things really took — a measure of how good your estimates are.
 
 Everything runs in the browser. No server, no account, no data leaving your machine.
 
@@ -41,7 +42,7 @@ Three methods are available, and you pick one **per issue** — they can be mixe
 The baseline hours for the issue type are adjusted by three multipliers, then fanned out into activities:
 
 ```
-adjustedDev = TypeBaseHours × Complexity × Familiarity × ImpactBreadth
+adjustedDev = TypeBaseHours × Complexity × Familiarity × ImpactBreadth × Skill × Clarity
 
 analysis      = adjustedDev × type.analysisRatio
 design        = adjustedDev × type.designRatio
@@ -54,9 +55,18 @@ deployment    = adjustedDev × type.deployRatio
 documentation = adjustedDev × type.docRatio
 
 subtotal = Σ activities
-TOTAL    = subtotal × (1 + riskBuffer / 100)
+TOTAL    = subtotal × (1 + riskBuffer / 100) + fixedProcessHours
 days     = TOTAL / hoursPerDay
 ```
+
+Two details in that last line are deliberate, and they matter:
+
+- **Fixed process hours are added, not scaled.** Raising a change record, chasing an approval and
+  filing audit evidence costs roughly the same whether the fix is thirty minutes or three weeks.
+  Treating it as a percentage systematically under-estimates small tickets and over-estimates
+  large ones.
+- **Contingency does not apply to it.** A buffer covers unknowns in the *work*; the paperwork is a
+  known, fixed quantity.
 
 **Why the ratios are per-type and not global.** A Sev-1 production bug is often thirty minutes of code
 after six hours of tracing; a change request is the opposite. A single global "testing is 30% of dev"
@@ -73,7 +83,24 @@ Multiplier tables, all editable in Settings:
 | High | 1.75 | New / legacy / undocumented | 1.80 | 7+ / cross-system | 2.10 |
 | Very High | 3.00 | | | | |
 
-Medium / Familiar / 1 module is the reference point — all three multipliers are 1.00 there, which is what
+| Skill / seniority | ×    | Clarity / reproducibility | ×    |
+|---|---|---|---|
+| Principal / Expert | 0.80 | Fully specified / reliable repro | 1.00 |
+| Senior | 1.00 | Mostly clear, minor gaps | 1.25 |
+| Mid-level | 1.35 | Vague — needs investigation first | 1.60 |
+| Junior | 1.90 | Intermittent / cannot reproduce | 2.50 |
+
+**Skill is separate from familiarity on purpose.** A principal engineer who has never seen this
+service is fast at *reasoning* and slow at *locating*. Multiplying the two captures that; a single
+"experience" slider could not.
+
+**Clarity is usually the largest unknown on a production defect.** "It is sometimes slow" and "here
+is a stack trace" are not the same job, however identical the eventual fix turns out to be.
+
+Skill and clarity are neutral by default and live in the expanded row rather than the main table,
+so a routine issue is still a three-second row to fill in.
+
+Medium / Familiar / 1 module / Senior / Fully specified is the reference point — all five multipliers are 1.00 there, which is what
 the type baselines are calibrated against.
 
 ### Method B — Three-point (PERT)
@@ -117,6 +144,9 @@ work. Each activity maps to role weights (editable in Settings):
 The contingency buffer is distributed pro-rata across activities before this split, so role hours always
 sum to the issue total — a buffer is real work done by real people, not a free number at the end.
 
+Fixed process overhead is not one of the nine activities — it is approvals and paperwork — so it has
+its own role mix (40 / 10 / 30 / 20 by default), also editable.
+
 PERT and manual rows have no activity breakdown, so they use a configurable default role mix
 (60 / 25 / 10 / 5).
 
@@ -129,22 +159,25 @@ credible, so cost stays hidden until you set at least one real rate in Settings.
 
 Fourteen types ship by default. All are editable, deletable, and restorable; you can add your own.
 
-| Type | Base dev hours | Contingency | At medium / familiar / 1 module |
-|---|---|---|---|
-| Bug — Sev 1 / Critical | 4 | 30% | 21.6 h |
-| Bug — Sev 2 / High | 5 | 20% | 19.5 h |
-| Bug — Sev 3 / Medium | 4 | 15% | 12.7 h |
-| Bug — Sev 4 / Low / Cosmetic | 2 | 10% | 5.2 h |
-| Hotfix / Emergency Patch | 3 | 30% | 15.2 h |
-| Change Request | 16 | 15% | 48.8 h |
-| Enhancement | 12 | 15% | 34.2 h |
-| New Feature | 32 | 20% | 118.3 h |
-| Data Fix / Correction | 3 | 25% | 13.7 h |
-| Configuration Change | 2 | 15% | 6.6 h |
-| Tech Debt / Refactor | 20 | 25% | 79.5 h |
-| Security Patch / Vulnerability Fix | 6 | 25% | 28.5 h |
-| Performance Tuning | 10 | 30% | 50.1 h |
-| Spike / Investigation (time-boxed) | 4 | 0% | 16.8 h |
+| Type | Base dev hours | Contingency | Fixed process | At the reference point |
+|---|---|---|---|---|
+| Bug — Sev 1 / Critical | 4 | 30% | 2 h | 23.6 h |
+| Bug — Sev 2 / High | 5 | 20% | 1 h | 20.5 h |
+| Bug — Sev 3 / Medium | 4 | 15% | 0.5 h | 13.2 h |
+| Bug — Sev 4 / Low / Cosmetic | 2 | 10% | 0.25 h | 5.4 h |
+| Hotfix / Emergency Patch | 3 | 30% | 3 h | 18.2 h |
+| Change Request | 16 | 15% | 2 h | 50.8 h |
+| Enhancement | 12 | 15% | 1.5 h | 35.7 h |
+| New Feature | 32 | 20% | 4 h | 122.3 h |
+| Data Fix / Correction | 3 | 25% | 3 h | 16.7 h |
+| Configuration Change | 2 | 15% | 1.5 h | 8.1 h |
+| Tech Debt / Refactor | 20 | 25% | 1 h | 80.5 h |
+| Security Patch / Vulnerability Fix | 6 | 25% | 3 h | 31.5 h |
+| Performance Tuning | 10 | 30% | 1.5 h | 51.6 h |
+| Spike / Investigation (time-boxed) | 4 | 0% | 0.5 h | 17.3 h |
+
+Notice how the fixed process hours dominate the small tickets: a configuration change is 6.6 h of
+work wrapped in 1.5 h of paperwork. That ratio is the reason this column is not a percentage.
 
 Each type carries a short rationale explaining its shape, shown in the breakdown panel when you expand a
 row — useful when someone questions an estimate.
@@ -162,6 +195,38 @@ widely across production support and maintenance work:
 
 They will be wrong for you at first. That is expected, and it is why every number is editable and why
 estimate-vs-actual tracking is built in rather than bolted on later.
+
+---
+
+## Effort is not duration
+
+These are two different questions and the app answers them separately:
+
+| | Effort | Duration |
+|---|---|---|
+| Unit | person-hours | calendar days |
+| Answers | "how much work is this?" | "when will it be done?" |
+| Drives | cost, invoices, capacity | dates, commitments, dependencies |
+
+```
+workingDays = TOTAL / (hoursPerDay × focusFactor)
+elapsedDays = workingDays + blockedDays
+```
+
+**Focus factor** (65% by default) is the share of a working day genuinely spent on the issue in
+front of you, once stand-ups, meetings, reviewing other people's code and context-switching are
+taken out. It stretches the calendar without adding a single billable hour.
+
+**Blocked days** is time the issue spends waiting on something outside the team — a vendor, an
+environment, an approval queue.
+
+The important property: **blocked time adds zero person-hours and zero cost.** An issue stuck five
+days waiting on a third party did not consume five days of anybody's effort, and folding that wait
+into the effort figure would inflate the invoice for work nobody did. There is a test asserting
+exactly this, because it is the kind of thing that quietly breaks.
+
+If you only ever quote effort, leave focus at 100% and blocked days at 0 — duration then equals
+ideal days and nothing changes.
 
 ---
 
@@ -209,9 +274,10 @@ src/
   defaults.ts               Type catalog, multiplier tables, role weights
   calc/
     effort.ts               The engine: pure functions, no React
-    effort.test.ts          29 tests, incl. a hand-computed worked example
+    effort.test.ts          43 tests, incl. a hand-computed worked example
   store/
     factories.ts            Construction + localStorage load/save/migrate
+    factories.test.ts       9 tests pinning the v1 -> v2 migration
     AppContext.tsx          React state, recomputes results on any change
   components/
     IssuesView.tsx          The table, per-row method switching, breakdown panel

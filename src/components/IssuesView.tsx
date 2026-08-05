@@ -523,8 +523,10 @@ function IssueRow({
 /* ------------------------------------------------------------------ */
 
 function Breakdown({ issue, result }: { issue: Issue; result: EffortResult | undefined }) {
-  const { settings, issueTypes } = useApp();
+  const app = useApp();
+  const { settings, issueTypes } = app;
   const type = issueTypes.find((t) => t.id === issue.typeId);
+  const set = (patch: Partial<Issue>) => app.updateIssue(issue.id, patch);
 
   if (!result) return <div className="breakdown">No result for this row.</div>;
 
@@ -533,6 +535,48 @@ function Breakdown({ issue, result }: { issue: Issue; result: EffortResult | und
     : 0;
 
   return (
+    <>
+    {/* Drivers that are neutral by default live here rather than in the main
+        table, so the common case stays a three-second row to fill in. */}
+    <div className="extra-drivers">
+      {issue.method === 'factor' && (
+        <>
+          <label className="mini">
+            <span>Who is doing it</span>
+            <select value={issue.skillId} onChange={(e) => set({ skillId: e.target.value })}>
+              {settings.skillLevels.map((l) => (
+                <option key={l.id} value={l.id} title={l.hint}>
+                  {l.label} · ×{l.multiplier}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="mini">
+            <span>How well defined</span>
+            <select value={issue.clarityId} onChange={(e) => set({ clarityId: e.target.value })}>
+              {settings.clarityLevels.map((l) => (
+                <option key={l.id} value={l.id} title={l.hint}>
+                  {l.label} · ×{l.multiplier}
+                </option>
+              ))}
+            </select>
+          </label>
+        </>
+      )}
+      <label className="mini">
+        <span>Blocked / waiting (days)</span>
+        <NumberField
+          value={issue.blockedDays}
+          step={0.5}
+          onChange={(v) => set({ blockedDays: v ?? 0 })}
+          ariaLabel="Blocked days"
+        />
+      </label>
+      <span className="small faint" style={{ alignSelf: 'flex-end', paddingBottom: 6 }}>
+        Blocked time moves the finish date. It adds no hours and no cost.
+      </span>
+    </div>
+
     <div className="breakdown">
       <div>
         <h4>How this number was reached</h4>
@@ -541,11 +585,19 @@ function Breakdown({ issue, result }: { issue: Issue; result: EffortResult | und
           <>
             <div className="formula">
               {result.factors.baseHours} h base × {result.factors.complexity} complexity ×{' '}
-              {result.factors.familiarity} familiarity × {result.factors.impact} impact ={' '}
+              {result.factors.familiarity} familiarity × {result.factors.impact} impact ×{' '}
+              {result.factors.skill} skill × {result.factors.clarity} clarity ={' '}
               {round2(result.factors.adjustedDevelopmentHours)} h development
             </div>
             <p className="small muted" style={{ marginTop: 8 }}>
               Every activity below is a fixed ratio of that development figure, set per issue type.
+              {result.fixedOverheadHours > 0 && (
+                <>
+                  {' '}
+                  The {round2(result.fixedOverheadHours)} h of process overhead is added flat afterwards —
+                  raising a change record costs the same whatever the size of the fix.
+                </>
+              )}
             </p>
           </>
         )}
@@ -624,8 +676,16 @@ function Breakdown({ issue, result }: { issue: Issue; result: EffortResult | und
               <span>Contingency ({issue.riskBuffer}%)</span>
               <span className="v">+ {round2(result.riskHours)} h</span>
             </div>
+            {result.fixedOverheadHours > 0 && (
+              <div className="bd-row">
+                <span title="Change control, review and audit evidence. Flat — not scaled by the size of the work, and not buffered.">
+                  Process overhead (flat)
+                </span>
+                <span className="v">+ {round2(result.fixedOverheadHours)} h</span>
+              </div>
+            )}
             <div className="bd-row grand">
-              <span>Total</span>
+              <span>Total effort</span>
               <span className="v">
                 {round2(result.totalHours)} h · {round2(result.totalDays)} d
               </span>
@@ -663,6 +723,35 @@ function Breakdown({ issue, result }: { issue: Issue; result: EffortResult | und
           </p>
         )}
 
+        <h4 style={{ marginTop: 16 }}>How long it takes</h4>
+        <div className="bd-list">
+          <div className="bd-row">
+            <span>Effort</span>
+            <span className="v">
+              {round2(result.totalHours)} h · {round2(result.totalDays)} ideal d
+            </span>
+          </div>
+          <div className="bd-row">
+            <span title={`At ${Math.round(settings.focusFactor * 100)}% focus — the rest of the day goes to meetings, review and context-switching.`}>
+              At {Math.round(settings.focusFactor * 100)}% focus
+            </span>
+            <span className="v">{round2(result.duration.workingDays)} working d</span>
+          </div>
+          {result.duration.blockedDays > 0 && (
+            <div className="bd-row">
+              <span>Blocked / waiting</span>
+              <span className="v">+ {round2(result.duration.blockedDays)} d</span>
+            </div>
+          )}
+          <div className="bd-row grand">
+            <span>Elapsed</span>
+            <span className="v">{round2(result.duration.elapsedDays)} d</span>
+          </div>
+        </div>
+        <p className="small faint" style={{ marginTop: 6 }}>
+          Effort is what you bill. Elapsed is what you promise.
+        </p>
+
         {issue.actualHours !== null && result.totalHours > 0 && (
           <>
             <h4 style={{ marginTop: 16 }}>Estimate vs actual</h4>
@@ -686,5 +775,6 @@ function Breakdown({ issue, result }: { issue: Issue; result: EffortResult | und
         )}
       </div>
     </div>
+    </>
   );
 }
