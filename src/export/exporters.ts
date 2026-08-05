@@ -545,6 +545,18 @@ export async function exportPdf(bundle: ExportBundle): Promise<void> {
     ['Total effort', `${round2(totals.totalHours)} h`],
     ['Total effort (person-days)', `${round2(totals.totalDays)} d @ ${settings.hoursPerDay} h/day`],
   ];
+  if (totals.fixedOverheadHours > 0) {
+    summaryBody.push([
+      '  of which fixed process overhead',
+      `${round2(totals.fixedOverheadHours)} h  (change control, review, audit)`,
+    ]);
+  }
+  // Elapsed time is a separate promise from effort, so the report states both
+  // rather than letting a reader assume person-days are calendar days.
+  summaryBody.push([
+    'Elapsed days, run in sequence',
+    `${round2(totals.totalElapsedDays)} d @ ${Math.round(settings.focusFactor * 100)}% focus, blocked time included`,
+  ]);
   if (totals.totalCost > 0) summaryBody.push(['Total cost', money(totals.totalCost)]);
   for (const role of ROLE_KEYS) {
     if (totals.hoursByRole[role] <= 0) continue;
@@ -566,7 +578,7 @@ export async function exportPdf(bundle: ExportBundle): Promise<void> {
     theme: 'plain',
     styles: { fontSize: 9, cellPadding: 3 },
     headStyles: { fontStyle: 'bold', fillColor: [240, 242, 245], textColor: 40 },
-    columnStyles: { 0: { cellWidth: 200 }, 1: { cellWidth: 240 } },
+    columnStyles: { 0: { cellWidth: 190 }, 1: { cellWidth: 300 } },
     margin: { left: 40, right: 40 },
   });
 
@@ -574,15 +586,15 @@ export async function exportPdf(bundle: ExportBundle): Promise<void> {
 
   autoTable(doc, {
     startY: afterSummary + 22,
-    head: [['Ref', 'Type', 'Description', 'Method', 'Complexity', 'Hours', 'Days', 'Cost', 'Actual', 'Var %']],
+    head: [['Ref', 'Type', 'Description', 'Method', 'Hours', 'Days', 'Elapsed', 'Cost', 'Actual', 'Var %']],
     body: rows.map((r) => [
       r.reference,
       r.typeName,
       r.description,
       r.method,
-      r.complexity,
       String(r.estimatedHours),
       String(r.estimatedDays),
+      String(r.elapsedDays),
       r.cost > 0 ? money(r.cost) : '—',
       r.actualHours === null ? '—' : String(r.actualHours),
       r.variance === null ? '—' : formatPercent(r.variance),
@@ -592,10 +604,11 @@ export async function exportPdf(bundle: ExportBundle): Promise<void> {
     headStyles: { fillColor: [47, 107, 255], textColor: 255, fontStyle: 'bold' },
     columnStyles: {
       0: { cellWidth: 62 },
-      2: { cellWidth: 190 },
-      5: { halign: 'right', cellWidth: 46 },
-      6: { halign: 'right', cellWidth: 42 },
-      7: { halign: 'right', cellWidth: 60 },
+      2: { cellWidth: 210 },
+      4: { halign: 'right', cellWidth: 46 },
+      5: { halign: 'right', cellWidth: 42 },
+      6: { halign: 'right', cellWidth: 50 },
+      7: { halign: 'right', cellWidth: 62 },
       8: { halign: 'right', cellWidth: 46 },
       9: { halign: 'right', cellWidth: 46 },
     },
@@ -605,7 +618,7 @@ export async function exportPdf(bundle: ExportBundle): Promise<void> {
       doc.setFontSize(8);
       doc.setTextColor(150);
       doc.text(
-        'Estimates include analysis, development, testing, review, deployment and contingency.',
+        'Effort includes analysis, development, testing, review, deployment, contingency and change control. Elapsed adds blocked time.',
         40,
         doc.internal.pageSize.getHeight() - 22,
       );
