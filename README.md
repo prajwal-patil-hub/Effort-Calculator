@@ -302,7 +302,47 @@ about 78 kB gzipped instead of 350 kB.
 React 19 · TypeScript · Vite · Recharts · jsPDF · write-excel-file · Vitest. No backend, no telemetry, no
 external requests at runtime.
 
+## SOP & user manual
+
+A standard operating procedure and user manual ships with the app at `public/manual/index.html`. It is
+plain static HTML with no build step, copied verbatim into `dist/` and served at **`/manual/`** (also
+reachable at `/sop` on Netlify). The app's header links to it.
+
+It covers the eight-step estimation procedure, a screen-by-screen tool reference, the full model
+reference with a hand-checkable worked example, governance rules for who may change what, and
+troubleshooting. It is written to be printed — the stylesheet drops the navigation and breaks cleanly at
+part boundaries.
+
+When the model changes, update the manual in the same commit. If the two ever disagree, the application
+is correct and the manual is a bug.
+
 ## Deploying
 
-`npm run build` produces a fully static `dist/`. Host it anywhere — GitHub Pages, S3, an internal nginx.
-If you serve it from a subpath, set `base` in `vite.config.ts` first.
+`npm run build` produces a fully static `dist/` containing both the app and the manual. Host it anywhere —
+Netlify, GitHub Pages, S3, an internal nginx. If you serve it from a subpath, set `base` in
+`vite.config.ts` first.
+
+### Netlify
+
+`netlify.toml` is committed and needs no further configuration:
+
+| Setting | Value |
+|---|---|
+| Build command | `npm run build` |
+| Publish directory | `dist` |
+| Node version | 22 |
+
+Connect the repository at [app.netlify.com](https://app.netlify.com) → **Add new site** → **Import an
+existing project**, pick this repo and the branch, and deploy. Netlify reads the committed settings, so
+the detected defaults can be accepted as they are.
+
+Once deployed you get two links from one site:
+
+```
+https://<your-site>.netlify.app/          the calculator
+https://<your-site>.netlify.app/manual/   the SOP & user manual
+```
+
+The catch-all rewrite to `index.html` is what makes the single-page app work on refresh. It does not
+shadow the manual, because Netlify serves a file that exists on disk before applying a non-forced
+redirect.

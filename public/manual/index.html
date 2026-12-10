@@ -1,0 +1,1477 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Effort Calculator — SOP &amp; User Manual</title>
+<meta name="description" content="Standard operating procedure and user manual for estimating developer effort on production issues with the Effort Calculator." />
+<link rel="icon" href="/favicon.svg" />
+<style>
+/* ------------------------------------------------------------------ */
+/* Tokens                                                              */
+/* ------------------------------------------------------------------ */
+:root {
+  --paper:     #ffffff;
+  --page:      #f4f6f8;
+  --surface-2: #f0f3f6;
+  --surface-3: #e4e9ee;
+  --border:    #d8dee5;
+  --border-2:  #bcc6d0;
+  --ink:       #15191e;
+  --ink-2:     #44505b;
+  --ink-3:     #6f7d89;
+
+  --accent:    #2f6bff;
+  --accent-2:  #1f4ed8;
+  --accent-bg: #eaf0ff;
+
+  --good:      #1f7a46;
+  --good-bg:   #e8f5ee;
+  --warn:      #9a6200;
+  --warn-bg:   #fdf3e0;
+  --bad:       #b3261e;
+  --bad-bg:    #fdeceb;
+
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --serif: Georgia, "Iowan Old Style", "Palatino Linotype", "Times New Roman", serif;
+  --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper:     #151a1f;
+    --page:      #0e1216;
+    --surface-2: #1b2127;
+    --surface-3: #262e36;
+    --border:    #2b333c;
+    --border-2:  #3b454f;
+    --ink:       #e7edf3;
+    --ink-2:     #a9b6c2;
+    --ink-3:     #7b8893;
+
+    --accent:    #6f9bff;
+    --accent-2:  #9ab7ff;
+    --accent-bg: #17213a;
+
+    --good:      #4cc183;
+    --good-bg:   #122820;
+    --warn:      #e0a33c;
+    --warn-bg:   #2a2112;
+    --bad:       #ff6b62;
+    --bad-bg:    #2d1614;
+
+    color-scheme: dark;
+  }
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html { scroll-behavior: smooth; scroll-padding-top: 24px; }
+
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--ink);
+  font-family: var(--serif);
+  font-size: 16.5px;
+  line-height: 1.68;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ------------------------------------------------------------------ */
+/* Masthead                                                            */
+/* ------------------------------------------------------------------ */
+.masthead {
+  background: var(--paper);
+  border-bottom: 1px solid var(--border);
+}
+
+.masthead-inner {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 34px 32px 26px;
+}
+
+.doc-kicker {
+  font-family: var(--mono);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+  color: var(--accent);
+  font-weight: 700;
+  margin-bottom: 12px;
+}
+
+.masthead h1 {
+  font-family: var(--sans);
+  font-size: clamp(30px, 4.2vw, 44px);
+  line-height: 1.08;
+  letter-spacing: -0.025em;
+  font-weight: 760;
+  margin: 0 0 12px;
+  text-wrap: balance;
+}
+
+.masthead .standfirst {
+  font-size: 18px;
+  color: var(--ink-2);
+  max-width: 62ch;
+  margin: 0 0 26px;
+}
+
+.docmeta {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 1px;
+  background: var(--border);
+  border: 1px solid var(--border);
+}
+
+.docmeta div { background: var(--paper); padding: 10px 13px; }
+
+.docmeta dt {
+  font-family: var(--mono);
+  font-size: 9.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.13em;
+  color: var(--ink-3);
+  margin: 0 0 3px;
+}
+
+.docmeta dd {
+  margin: 0;
+  font-family: var(--sans);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+/* ------------------------------------------------------------------ */
+/* Layout                                                              */
+/* ------------------------------------------------------------------ */
+.shell {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 0 32px 110px;
+  display: grid;
+  grid-template-columns: 262px minmax(0, 1fr);
+  gap: 52px;
+  align-items: start;
+}
+
+/* ------------------------------------------------------------------ */
+/* Table of contents                                                   */
+/* ------------------------------------------------------------------ */
+.toc {
+  position: sticky;
+  top: 22px;
+  max-height: calc(100vh - 44px);
+  overflow-y: auto;
+  padding: 30px 0 20px;
+  font-family: var(--sans);
+  font-size: 13.5px;
+}
+
+.toc-title {
+  font-family: var(--mono);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--ink-3);
+  margin-bottom: 12px;
+}
+
+.toc ol { list-style: none; margin: 0; padding: 0; }
+
+.toc > ol > li { margin-bottom: 5px; }
+
+.toc a {
+  display: block;
+  padding: 4px 10px 4px 11px;
+  color: var(--ink-2);
+  text-decoration: none;
+  border-left: 2px solid transparent;
+  line-height: 1.4;
+}
+
+.toc a:hover { color: var(--ink); background: var(--surface-2); }
+
+.toc a.part {
+  font-weight: 650;
+  color: var(--ink);
+  margin-top: 14px;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.toc a.part:first-child { margin-top: 0; }
+
+.toc a.active {
+  color: var(--accent);
+  border-left-color: var(--accent);
+  background: var(--accent-bg);
+  font-weight: 600;
+}
+
+/* ------------------------------------------------------------------ */
+/* Document body                                                       */
+/* ------------------------------------------------------------------ */
+.doc {
+  background: var(--paper);
+  border: 1px solid var(--border);
+  padding: 46px 56px 64px;
+  min-width: 0;
+}
+
+.part {
+  margin-top: 60px;
+  padding-top: 26px;
+  border-top: 3px solid var(--ink);
+}
+
+.part:first-child { margin-top: 0; padding-top: 0; border-top: none; }
+
+.part > h2 {
+  font-family: var(--sans);
+  font-size: 25px;
+  letter-spacing: -0.02em;
+  font-weight: 740;
+  margin: 0 0 6px;
+}
+
+.part-num {
+  display: block;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  color: var(--accent);
+  font-weight: 700;
+  margin-bottom: 7px;
+}
+
+.part > .part-lede {
+  color: var(--ink-2);
+  font-size: 16px;
+  max-width: 68ch;
+  margin: 0 0 8px;
+}
+
+section { margin-top: 34px; scroll-margin-top: 20px; }
+
+section > h3 {
+  font-family: var(--sans);
+  font-size: 18.5px;
+  letter-spacing: -0.013em;
+  font-weight: 680;
+  margin: 0 0 12px;
+  padding-bottom: 7px;
+  border-bottom: 1px solid var(--border);
+}
+
+section > h3 .n {
+  font-family: var(--mono);
+  font-size: 13px;
+  color: var(--ink-3);
+  font-weight: 600;
+  margin-right: 9px;
+}
+
+h4 {
+  font-family: var(--sans);
+  font-size: 15px;
+  font-weight: 660;
+  margin: 24px 0 8px;
+  letter-spacing: -0.008em;
+}
+
+p { margin: 0 0 14px; max-width: 74ch; }
+
+ul, ol.steps, ol.plain { max-width: 74ch; padding-left: 22px; margin: 0 0 14px; }
+li { margin-bottom: 7px; }
+
+strong { font-weight: 700; }
+
+code {
+  font-family: var(--mono);
+  font-size: 0.855em;
+  background: var(--surface-3);
+  padding: 1.5px 5px;
+  border-radius: 3px;
+}
+
+pre {
+  font-family: var(--mono);
+  font-size: 13px;
+  line-height: 1.75;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  padding: 15px 18px;
+  overflow-x: auto;
+  margin: 0 0 16px;
+}
+
+pre code { background: none; padding: 0; font-size: inherit; }
+
+/* ------------------------------------------------------------------ */
+/* Tables                                                              */
+/* ------------------------------------------------------------------ */
+.tablewrap { overflow-x: auto; margin: 0 0 18px; }
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--sans);
+  font-size: 13.8px;
+  line-height: 1.5;
+}
+
+th, td {
+  text-align: left;
+  padding: 8px 11px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+
+thead th {
+  background: var(--surface-2);
+  border-bottom: 2px solid var(--border-2);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.055em;
+  color: var(--ink-2);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+tbody tr:last-child td { border-bottom: none; }
+tbody tr:nth-child(even) td { background: color-mix(in srgb, var(--surface-2) 48%, transparent); }
+
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+td.mono { font-family: var(--mono); font-size: 12.5px; }
+
+/* ------------------------------------------------------------------ */
+/* Callouts                                                            */
+/* ------------------------------------------------------------------ */
+.callout {
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  background: var(--accent-bg);
+  padding: 13px 17px;
+  margin: 0 0 18px;
+  font-size: 15.3px;
+  max-width: 78ch;
+}
+
+.callout > :last-child { margin-bottom: 0; }
+
+.callout .tag {
+  display: block;
+  font-family: var(--mono);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.13em;
+  font-weight: 700;
+  color: var(--accent);
+  margin-bottom: 5px;
+}
+
+.callout.warn { border-left-color: var(--warn); background: var(--warn-bg); }
+.callout.warn .tag { color: var(--warn); }
+.callout.stop { border-left-color: var(--bad); background: var(--bad-bg); }
+.callout.stop .tag { color: var(--bad); }
+.callout.ok { border-left-color: var(--good); background: var(--good-bg); }
+.callout.ok .tag { color: var(--good); }
+
+/* ------------------------------------------------------------------ */
+/* Procedure steps                                                     */
+/* ------------------------------------------------------------------ */
+.procedure { counter-reset: step; list-style: none; padding: 0; margin: 0 0 20px; max-width: none; }
+
+.procedure > li {
+  counter-increment: step;
+  position: relative;
+  padding: 0 0 20px 46px;
+  margin: 0;
+  border-left: 1px solid var(--border);
+  margin-left: 13px;
+}
+
+.procedure > li:last-child { border-left-color: transparent; padding-bottom: 0; }
+
+.procedure > li::before {
+  content: counter(step);
+  position: absolute;
+  left: -13px;
+  top: 0;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #fff;
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+}
+
+@media (prefers-color-scheme: dark) {
+  .procedure > li::before { color: #0b1020; }
+}
+
+.procedure h4 { margin-top: 0; }
+
+.owner {
+  display: inline-block;
+  font-family: var(--mono);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  background: var(--surface-3);
+  color: var(--ink-2);
+  padding: 2px 8px;
+  border-radius: 999px;
+  margin-left: 8px;
+  vertical-align: 2px;
+  font-weight: 600;
+}
+
+/* ------------------------------------------------------------------ */
+/* Misc                                                                */
+/* ------------------------------------------------------------------ */
+.deck {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 14px;
+  margin: 0 0 18px;
+}
+
+.card {
+  border: 1px solid var(--border);
+  padding: 14px 16px;
+  background: var(--surface-2);
+}
+
+.card h4 { margin: 0 0 5px; font-size: 14px; }
+.card p { font-size: 14px; margin: 0; color: var(--ink-2); }
+
+.kbd {
+  font-family: var(--mono);
+  font-size: 12px;
+  border: 1px solid var(--border-2);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  padding: 1px 6px;
+  background: var(--surface-2);
+}
+
+a { color: var(--accent-2); }
+a:hover { color: var(--accent); }
+
+.footer {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 0 32px 70px;
+  font-family: var(--sans);
+  font-size: 13px;
+  color: var(--ink-3);
+}
+
+.totop {
+  position: fixed;
+  right: 22px;
+  bottom: 22px;
+  background: var(--paper);
+  border: 1px solid var(--border-2);
+  color: var(--ink-2);
+  font-family: var(--sans);
+  font-size: 12.5px;
+  padding: 8px 13px;
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.18s;
+  border-radius: 4px;
+}
+
+.totop.show { opacity: 1; pointer-events: auto; }
+.totop:hover { border-color: var(--accent); color: var(--accent); }
+
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* ------------------------------------------------------------------ */
+/* Responsive                                                          */
+/* ------------------------------------------------------------------ */
+@media (max-width: 960px) {
+  .shell { grid-template-columns: 1fr; gap: 0; padding: 0 16px 70px; }
+  .toc {
+    position: static;
+    max-height: none;
+    border-bottom: 1px solid var(--border);
+    padding: 22px 0;
+  }
+  .masthead-inner { padding: 26px 16px 20px; }
+  .doc { padding: 26px 20px 40px; }
+  .footer { padding: 0 16px 50px; }
+}
+
+/* ------------------------------------------------------------------ */
+/* Print — SOPs get printed and signed                                 */
+/* ------------------------------------------------------------------ */
+@media print {
+  :root {
+    --paper: #fff; --page: #fff; --surface-2: #f6f6f6; --surface-3: #eee;
+    --border: #bbb; --border-2: #999; --ink: #000; --ink-2: #333; --ink-3: #666;
+    --accent: #004; --accent-2: #004; --accent-bg: #f2f4fa;
+  }
+  body { font-size: 10.5pt; background: #fff; }
+  .toc, .totop { display: none !important; }
+  .shell { display: block; max-width: none; padding: 0; }
+  .doc { border: none; padding: 0; }
+  .masthead { border-bottom: 2px solid #000; }
+  .masthead-inner { padding: 0 0 16px; max-width: none; }
+  .part { break-before: page; }
+  .part:first-child { break-before: auto; }
+  section, .callout, table, .procedure > li { break-inside: avoid; }
+  a { color: #000; text-decoration: none; }
+  .footer { padding: 0; }
+  @page { margin: 16mm 14mm; }
+}
+</style>
+</head>
+<body>
+
+<header class="masthead">
+  <div class="masthead-inner">
+    <div class="doc-kicker">Standard Operating Procedure · SOP-EST-001</div>
+    <h1>Effort Calculator — SOP &amp; User Manual</h1>
+    <p class="standfirst">
+      How to produce a defensible effort estimate for a production issue, what every input means,
+      and how the team keeps the numbers honest over time.
+    </p>
+
+    <dl class="docmeta">
+      <div><dt>Document</dt><dd>SOP-EST-001</dd></div>
+      <div><dt>Revision</dt><dd>1.0</dd></div>
+      <div><dt>Issued</dt><dd>9 December 2026</dd></div>
+      <div><dt>Applies to</dt><dd>Effort Calculator v2 model</dd></div>
+      <div><dt>Review cycle</dt><dd>Quarterly</dd></div>
+    </dl>
+  </div>
+</header>
+
+<div class="shell">
+
+  <!-- ============================================================= -->
+  <nav class="toc" aria-label="Table of contents">
+    <div class="toc-title">Contents</div>
+    <ol>
+      <li><a class="part" href="#part-1">1 · About this document</a></li>
+      <li><a href="#s-1-1">1.1 Purpose</a></li>
+      <li><a href="#s-1-2">1.2 Scope</a></li>
+      <li><a href="#s-1-3">1.3 Roles</a></li>
+      <li><a href="#s-1-4">1.4 Definitions</a></li>
+
+      <li><a class="part" href="#part-2">2 · The procedure</a></li>
+      <li><a href="#s-2-1">2.1 Process at a glance</a></li>
+      <li><a href="#s-2-2">2.2 Classify the issue</a></li>
+      <li><a href="#s-2-3">2.3 Choose a method</a></li>
+      <li><a href="#s-2-4">2.4 Set the drivers</a></li>
+      <li><a href="#s-2-5">2.5 Review and sign off</a></li>
+      <li><a href="#s-2-6">2.6 Communicate it</a></li>
+      <li><a href="#s-2-7">2.7 Log the actual</a></li>
+      <li><a href="#s-2-8">2.8 Recalibrate</a></li>
+
+      <li><a class="part" href="#part-3">3 · Using the tool</a></li>
+      <li><a href="#s-3-1">3.1 First run</a></li>
+      <li><a href="#s-3-2">3.2 Issues screen</a></li>
+      <li><a href="#s-3-3">3.3 The breakdown</a></li>
+      <li><a href="#s-3-4">3.4 Dashboard</a></li>
+      <li><a href="#s-3-5">3.5 Settings</a></li>
+      <li><a href="#s-3-6">3.6 Exports and backup</a></li>
+
+      <li><a class="part" href="#part-4">4 · Model reference</a></li>
+      <li><a href="#s-4-1">4.1 Formulas</a></li>
+      <li><a href="#s-4-2">4.2 Issue type catalog</a></li>
+      <li><a href="#s-4-3">4.3 Multiplier tables</a></li>
+      <li><a href="#s-4-4">4.4 Activity and role matrix</a></li>
+      <li><a href="#s-4-5">4.5 Worked example</a></li>
+
+      <li><a class="part" href="#part-5">5 · Governance</a></li>
+      <li><a href="#s-5-1">5.1 Who may change what</a></li>
+      <li><a href="#s-5-2">5.2 Data and backup</a></li>
+      <li><a href="#s-5-3">5.3 Known limitations</a></li>
+
+      <li><a class="part" href="#part-6">6 · Troubleshooting</a></li>
+      <li><a href="#s-6-1">6.1 Common problems</a></li>
+      <li><a href="#s-6-2">6.2 Revision history</a></li>
+    </ol>
+  </nav>
+
+  <!-- ============================================================= -->
+  <main class="doc">
+
+    <!-- ===================== PART 1 ============================== -->
+    <div class="part" id="part-1">
+      <span class="part-num">Part 1</span>
+      <h2>About this document</h2>
+      <p class="part-lede">
+        What this procedure covers, who follows it, and the vocabulary the rest of the document uses.
+      </p>
+
+      <section id="s-1-1">
+        <h3><span class="n">1.1</span>Purpose</h3>
+        <p>
+          This procedure exists because effort estimates are routinely wrong in a predictable direction:
+          they count the coding and forget everything around it. A developer says "two hours" and means
+          two hours of typing. The organisation hears "two hours" and plans a release around it.
+        </p>
+        <p>
+          The Effort Calculator makes the whole chain of work visible — investigation, design, development,
+          unit testing, code review and rework, QA and regression, UAT support, deployment, documentation —
+          then adds a contingency buffer and the flat cost of change control. The purpose of this SOP is to
+          make sure every estimate is produced the same way, by anyone, so that two people estimating the
+          same ticket land in the same place and the resulting numbers can be compared over time.
+        </p>
+      </section>
+
+      <section id="s-1-2">
+        <h3><span class="n">1.2</span>Scope</h3>
+        <div class="deck">
+          <div class="card">
+            <h4>In scope</h4>
+            <p>
+              Any unit of work arriving from or destined for a production environment: defects by severity,
+              change requests, hotfixes, data fixes, configuration changes, security patches, performance
+              work, tech debt and time-boxed investigations.
+            </p>
+          </div>
+          <div class="card">
+            <h4>Out of scope</h4>
+            <p>
+              Programme-level or multi-quarter planning, resource scheduling and capacity allocation,
+              individual performance assessment, and anything requiring a formal cost model for contract or
+              audit purposes.
+            </p>
+          </div>
+        </div>
+        <div class="callout stop">
+          <span class="tag">Explicitly not for</span>
+          <p>
+            <strong>Judging people.</strong> The skill multiplier describes the work a given experience level
+            will take, so an estimate can be realistic. It is an input to planning, not an input to a
+            performance review, and must never be used as one.
+          </p>
+        </div>
+      </section>
+
+      <section id="s-1-3">
+        <h3><span class="n">1.3</span>Roles</h3>
+        <div class="tablewrap">
+          <table>
+            <thead>
+              <tr><th>Role</th><th>Responsibility in this procedure</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>Estimator</strong></td><td>Usually the developer or lead who will do or oversee the work. Classifies the issue, sets the drivers, produces the estimate.</td></tr>
+              <tr><td><strong>Reviewer</strong></td><td>A second engineer. Confirms the type, complexity and clarity look right before the number leaves the team. Required for anything above two person-days.</td></tr>
+              <tr><td><strong>Delivery lead</strong></td><td>Communicates the estimate outward, decides whether to quote the expected value or the upper confidence bound, owns the committed date.</td></tr>
+              <tr><td><strong>Model owner</strong></td><td>One named person. The only role permitted to change baselines, multipliers, role rates or the activity matrix. Runs the quarterly recalibration.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="s-1-4">
+        <h3><span class="n">1.4</span>Definitions</h3>
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>Term</th><th>Meaning</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Effort</strong></td><td>Person-hours of work. This is what you cost and bill.</td></tr>
+              <tr><td><strong>Duration</strong></td><td>Calendar days from start to finish. This is what you promise. Not the same number.</td></tr>
+              <tr><td><strong>Ideal day</strong></td><td>Effort hours ÷ hours per day. Assumes someone works on nothing else, which nobody does.</td></tr>
+              <tr><td><strong>Working day</strong></td><td>Effort spread at the focus factor. Realistic, excludes waiting.</td></tr>
+              <tr><td><strong>Elapsed day</strong></td><td>Working days plus blocked days. The figure a date is built on.</td></tr>
+              <tr><td><strong>Focus factor</strong></td><td>Share of a working day genuinely spent on the issue in hand. Default 65%.</td></tr>
+              <tr><td><strong>Blocked days</strong></td><td>Calendar time waiting on something outside the team. Adds zero hours and zero cost.</td></tr>
+              <tr><td><strong>Contingency</strong></td><td>A percentage buffer on the variable work, covering unknowns.</td></tr>
+              <tr><td><strong>Fixed process hours</strong></td><td>Flat change-control and review cost. Not scaled by the size of the work, not buffered.</td></tr>
+              <tr><td><strong>MAPE</strong></td><td>Mean absolute percentage error. How far off your estimates are. Measures <em>precision</em>.</td></tr>
+              <tr><td><strong>Bias</strong></td><td>Mean signed percentage error. Whether you are consistently high or low. Measures <em>calibration</em>.</td></tr>
+              <tr><td><strong>Reference point</strong></td><td>Medium complexity, familiar codebase, one module, senior engineer, fully specified. All five multipliers are ×1.00 here.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <!-- ===================== PART 2 ============================== -->
+    <div class="part" id="part-2">
+      <span class="part-num">Part 2</span>
+      <h2>The procedure</h2>
+      <p class="part-lede">
+        Eight steps from an incoming ticket to a calibrated model. Steps 1 to 6 happen before work starts;
+        steps 7 and 8 are what make the next estimate better than this one.
+      </p>
+
+      <section id="s-2-1">
+        <h3><span class="n">2.1</span>Process at a glance</h3>
+        <pre><code>  INTAKE          ESTIMATE                      COMMIT           CLOSE
+  ──────          ────────                      ──────           ─────
+  ticket  ──▶  classify ──▶ method ──▶ drivers ──▶ review ──▶ quote ──▶ log actual
+  arrives         2.2        2.3        2.4        2.5        2.6        2.7
+                                                                            │
+                   ┌────────────────────────────────────────────────────────┘
+                   ▼
+               recalibrate  ·  quarterly, or after ~20 closed issues  ·  2.8</code></pre>
+        <div class="callout">
+          <span class="tag">Trigger</span>
+          <p>
+            Raise an estimate when a ticket is accepted into the backlog, <strong>or</strong> whenever someone
+            outside the team asks "how long will this take?". Do not estimate tickets that are still being
+            triaged for validity — estimate what has been accepted as real work.
+          </p>
+        </div>
+      </section>
+
+      <section id="s-2-2">
+        <h3><span class="n">2.2</span>Step 1 — Classify the issue</h3>
+        <ol class="procedure">
+          <li>
+            <h4>Add a row <span class="owner">Estimator</span></h4>
+            <p>Open the <strong>Issues</strong> tab and click <strong>+ Add issue</strong>. Enter the ticket reference exactly as it appears in your tracker, so the two systems can be reconciled later.</p>
+          </li>
+          <li>
+            <h4>Pick the type of issue</h4>
+            <p>Choose the closest match from the catalog. The type is the single biggest driver of the estimate: it sets both the baseline hours and the <em>shape</em> of the work. A Sev-1 defect is mostly investigation; a change request is mostly build and sign-off.</p>
+            <p>If two types seem equally plausible, pick the one whose <em>shape</em> matches better, not the one whose total you prefer.</p>
+          </li>
+          <li>
+            <h4>Write a description a stranger could read</h4>
+            <p>One sentence stating the observable problem or the requested change. "Checkout fails with 500 for all card payments after 14:20 UTC" is useful in three months. "Payment bug" is not.</p>
+          </li>
+        </ol>
+      </section>
+
+      <section id="s-2-3">
+        <h3><span class="n">2.3</span>Step 2 — Choose an estimation method</h3>
+        <p>Three methods are available and they may be mixed freely in one list. Pick per issue:</p>
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>Use</th><th>When</th><th>What you get</th></tr></thead>
+            <tbody>
+              <tr>
+                <td><strong>Factors</strong><br /><span style="color:var(--ink-3);font-size:12.5px;">the default</span></td>
+                <td>You understand the problem well enough to rate its complexity. This covers the large majority of tickets.</td>
+                <td>A full nine-activity breakdown, role allocation and cost.</td>
+              </tr>
+              <tr>
+                <td><strong>PERT</strong></td>
+                <td>The honest answer is "it depends how deep this goes". Typically an intermittent defect with no reliable reproduction.</td>
+                <td>An expected value plus a confidence range. No activity breakdown.</td>
+              </tr>
+              <tr>
+                <td><strong>Manual</strong></td>
+                <td>You already know, or a third party has quoted you a fixed number.</td>
+                <td>Exactly the hours you typed. Nothing is derived.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="callout warn">
+          <span class="tag">Do not do this</span>
+          <p>
+            Do not switch to <strong>Manual</strong> because the factor-driven number looks too high. That is
+            the model telling you something. If you genuinely believe it is wrong, note why in the issue's
+            notes field and raise it at the next recalibration — do not quietly overwrite it.
+          </p>
+        </div>
+      </section>
+
+      <section id="s-2-4">
+        <h3><span class="n">2.4</span>Step 3 — Set the drivers</h3>
+        <p>
+          Three drivers sit in the main table. Two more are neutral by default and live one row-expand away;
+          you only touch those when the issue is unusual.
+        </p>
+        <ol class="procedure">
+          <li>
+            <h4>Complexity — how hard the work itself is</h4>
+            <p>Rate the <em>thinking</em>, not the typing. A one-line change in gnarly concurrent code is not Trivial.</p>
+          </li>
+          <li>
+            <h4>Familiarity — how well this codebase is known</h4>
+            <p>Rate the area, not the person's general ability. That is a separate driver.</p>
+          </li>
+          <li>
+            <h4>Impact breadth — how many modules it touches</h4>
+            <p>Count what must be <em>changed or re-tested</em>, not what is merely adjacent.</p>
+          </li>
+          <li>
+            <h4>Risk buffer</h4>
+            <p>Pre-filled from the issue type. Raise it when something specific worries you, and say what in the notes.</p>
+          </li>
+          <li>
+            <h4>Skill and clarity <span class="owner">expand the row</span></h4>
+            <p>
+              Click <span class="kbd">▸</span> on the row. <strong>Skill</strong> is the experience level of whoever
+              will actually pick it up. <strong>Clarity</strong> is reproducibility for a defect, or requirement
+              completeness for a change. Both are ×1 at their reference level, so leaving them alone is a valid
+              and common choice.
+            </p>
+          </li>
+          <li>
+            <h4>Blocked days, if any</h4>
+            <p>
+              Enter expected calendar days waiting on a vendor, an environment or an approval queue. This moves
+              the finish date and changes neither hours nor cost.
+            </p>
+          </li>
+        </ol>
+      </section>
+
+      <section id="s-2-5">
+        <h3><span class="n">2.5</span>Step 4 — Review and sign off</h3>
+        <p>
+          Anything above <strong>two person-days</strong> requires a second engineer to review it before the number
+          leaves the team. The reviewer expands the row and checks four things:
+        </p>
+        <ul>
+          <li><strong>Is the type right?</strong> Wrong type means the wrong shape, not just the wrong total.</li>
+          <li><strong>Does the activity breakdown look sane?</strong> If development is more than half the total, the type is probably wrong or the ratios need attention.</li>
+          <li><strong>Is clarity honestly rated?</strong> Optimism about reproducibility is the most common source of overrun.</li>
+          <li><strong>Who is actually doing it?</strong> An estimate built for a senior and handed to a junior is not the same estimate.</li>
+        </ul>
+        <div class="callout ok">
+          <span class="tag">Reviewer's shortcut</span>
+          <p>
+            The expanded row shows the literal multiplication chain. If you disagree with the number, you can
+            point at the exact factor you disagree with rather than arguing about the total.
+          </p>
+        </div>
+      </section>
+
+      <section id="s-2-6">
+        <h3><span class="n">2.6</span>Step 5 — Communicate the estimate</h3>
+        <p>Quote the right number to the right audience. These are not interchangeable:</p>
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>Audience asks</th><th>Quote</th><th>Where to read it</th></tr></thead>
+            <tbody>
+              <tr><td>"How much work is this?"</td><td>Total effort in hours or person-days</td><td>Effort / Days column</td></tr>
+              <tr><td>"What will it cost?"</td><td>Cost by role</td><td>Cost column, breakdown panel</td></tr>
+              <tr><td>"When will it be done?"</td><td><strong>Elapsed days</strong>, not person-days</td><td>Breakdown → How long it takes</td></tr>
+              <tr><td>"Can you commit to a date?"</td><td>For PERT rows, the 95% bound. For factor rows, elapsed days plus your own margin.</td><td>Breakdown panel</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="callout stop">
+          <span class="tag">The most common mistake</span>
+          <p>
+            Quoting <strong>person-days as if they were calendar days</strong>. An issue of 11.9 person-days is
+            roughly 18 working days at a realistic focus level, and longer again if anything is blocked. Giving
+            the first number in answer to "when?" is how teams miss dates they never actually promised.
+          </p>
+        </div>
+      </section>
+
+      <section id="s-2-7">
+        <h3><span class="n">2.7</span>Step 6 — Log the actual</h3>
+        <p>
+          When the issue closes, put the hours it really took into the <strong>Actual</strong> column. Count the
+          same things the estimate counted: investigation, build, review, testing, deployment and documentation —
+          not just the coding.
+        </p>
+        <p>
+          This is the step that gets skipped, and skipping it is what keeps a team's estimates permanently bad.
+          Without actuals the tool is a calculator; with them it becomes a feedback loop.
+        </p>
+        <div class="callout">
+          <span class="tag">Guidance</span>
+          <p>
+            Log to the nearest half hour. Precision beyond that is false, and the extra effort makes people stop
+            doing it. If nobody tracked the time, estimate the actual honestly rather than leaving it blank —
+            an approximate actual is far more useful than none.
+          </p>
+        </div>
+      </section>
+
+      <section id="s-2-8">
+        <h3><span class="n">2.8</span>Step 7 — Recalibrate <span class="owner">Model owner</span></h3>
+        <p>
+          Quarterly, or once about twenty issues carry actuals, open the <strong>Dashboard</strong> and read two
+          numbers from the Estimated vs actual block. They mean different things and need different fixes.
+        </p>
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>What you see</th><th>What it means</th><th>What to change</th></tr></thead>
+            <tbody>
+              <tr><td>High bias, low MAPE</td><td>Consistently off by a predictable margin</td><td>The easy case. Scale the type baselines in Settings by roughly the bias percentage.</td></tr>
+              <tr><td>Low bias, high MAPE</td><td>Even-handed but wild</td><td>Break issues down into smaller tickets, and use PERT for the genuinely uncertain ones.</td></tr>
+              <tr><td>Both high</td><td>Not yet calibrated</td><td>Keep logging. Check whether one issue type is the outlier dragging everything.</td></tr>
+              <tr><td>Both low</td><td>Working as intended</td><td>Nothing. Resist the urge to tinker.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>
+          The scatter plot makes this visual: the dashed diagonal is a perfect estimate, points above it overran,
+          points below came in under. A cloud sitting mostly above the line means the baselines are too low.
+        </p>
+      </section>
+    </div>
+
+    <!-- ===================== PART 3 ============================== -->
+    <div class="part" id="part-3">
+      <span class="part-num">Part 3</span>
+      <h2>Using the tool</h2>
+      <p class="part-lede">
+        Screen-by-screen reference. Everything runs in your browser; no account, no server, no data leaving
+        your machine.
+      </p>
+
+      <section id="s-3-1">
+        <h3><span class="n">3.1</span>First run</h3>
+        <ol class="plain">
+          <li>Open the application. You will land on the <strong>Issues</strong> tab with an empty list.</li>
+          <li>Click <strong>Load sample issues</strong> to see four realistic production issues already filled in. Delete them whenever you like — they only exist to show the shape.</li>
+          <li>Go to <strong>Settings → Role rates</strong> and enter your real hourly rates. Until you do, all cost columns stay hidden.</li>
+          <li>Check <strong>Working hours per day</strong> and <strong>Focus factor</strong> match how your team actually works.</li>
+        </ol>
+        <div class="callout warn">
+          <span class="tag">Before anything else</span>
+          <p>
+            Your data lives in this browser on this machine, under the key
+            <code>effort-calculator/state</code>. It survives refreshes and restarts, but clearing site data
+            deletes it, and it does not follow you to another device. Take a <strong>Backup</strong> before
+            doing anything drastic — see <a href="#s-3-6">§3.6</a>.
+          </p>
+        </div>
+      </section>
+
+      <section id="s-3-2">
+        <h3><span class="n">3.2</span>The Issues screen</h3>
+        <p>A spreadsheet, not a form. Every cell is editable in place and the totals update as you type.</p>
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>Column</th><th>What it is</th><th>Editable</th></tr></thead>
+            <tbody>
+              <tr><td><span class="kbd">▸</span></td><td>Expands the row to show the derivation, the secondary drivers and the duration block.</td><td>—</td></tr>
+              <tr><td>Ref</td><td>Your tracker's ticket id.</td><td>Yes</td></tr>
+              <tr><td>Type of issue</td><td>The catalog entry. Changing it re-seeds the risk buffer from the new type.</td><td>Yes</td></tr>
+              <tr><td>Description</td><td>One sentence stating the problem or change.</td><td>Yes</td></tr>
+              <tr><td>Method</td><td>Factors, PERT or Manual.</td><td>Yes</td></tr>
+              <tr><td>Effort drivers</td><td>Changes shape with the method: three dropdowns plus risk % for Factors, three numbers plus σ for PERT, a single field for Manual.</td><td>Yes</td></tr>
+              <tr><td class="num">Effort</td><td>Total person-hours, contingency and process overhead included.</td><td>Computed</td></tr>
+              <tr><td class="num">Days</td><td>Ideal person-days — effort ÷ hours per day.</td><td>Computed</td></tr>
+              <tr><td class="num">Cost</td><td>Sum across roles. Hidden until at least one rate is set.</td><td>Computed</td></tr>
+              <tr><td class="num">Actual</td><td>Hours really spent, entered after close. Blank means not recorded.</td><td>Yes</td></tr>
+              <tr><td class="num">Var</td><td>Variance against the estimate. Green within ±10%, amber to ±30%, red beyond.</td><td>Computed</td></tr>
+              <tr><td>⧉ 🗑</td><td>Duplicate the row, or delete it. A duplicate starts without an actual.</td><td>—</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>
+          A <strong>⚠</strong> next to an effort figure means the row has a warning — usually a deleted issue type
+          or three-point values out of order. Hover it to read the detail.
+        </p>
+      </section>
+
+      <section id="s-3-3">
+        <h3><span class="n">3.3</span>Reading the breakdown</h3>
+        <p>Expanding a row opens four things, left to right:</p>
+        <div class="deck">
+          <div class="card"><h4>Secondary drivers</h4><p>Skill, clarity and blocked days — the inputs that are neutral by default.</p></div>
+          <div class="card"><h4>How this number was reached</h4><p>The literal multiplication chain plus the issue type's rationale.</p></div>
+          <div class="card"><h4>Activity breakdown</h4><p>Nine activities with bars, then contingency, then flat process overhead, then the total.</p></div>
+          <div class="card"><h4>Who does the work</h4><p>Hours and cost per role, then the duration block, then estimate-vs-actual once logged.</p></div>
+        </div>
+        <div class="callout ok">
+          <span class="tag">Use this in meetings</span>
+          <p>
+            This panel is the reason the tool exists. When someone questions a number, read them the
+            multiplication chain and the activity list. The argument moves from "that feels high" to
+            "I disagree that this is High complexity", which is a conversation you can actually resolve.
+          </p>
+        </div>
+      </section>
+
+      <section id="s-3-4">
+        <h3><span class="n">3.4</span>Dashboard</h3>
+        <p>A reading screen — nothing here is editable. Top to bottom it answers three questions:</p>
+        <ul>
+          <li><strong>How big is this?</strong> Five KPIs: issue count, total effort, person-days, elapsed days and cost.</li>
+          <li><strong>Where does the effort go?</strong> Activity split, effort by issue type, effort by complexity, and a role table with hours, days, rate and cost.</li>
+          <li><strong>Are our estimates any good?</strong> Variance, MAPE, bias, hit rate within ±10%, and the estimated-vs-actual scatter.</li>
+        </ul>
+        <p>
+          If development is less than half of the activity chart, the model is working — the remainder is the
+          work people routinely forget to quote.
+        </p>
+      </section>
+
+      <section id="s-3-5">
+        <h3><span class="n">3.5</span>Settings</h3>
+        <p>
+          Everything the calculator uses is here; there are no hidden constants. Sections are ordered by how
+          often you will touch them.
+        </p>
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>Section</th><th>Contains</th><th>Change it</th></tr></thead>
+            <tbody>
+              <tr><td>Basics</td><td>Working hours per day, focus factor, currency.</td><td>Once, at setup</td></tr>
+              <tr><td>Role rates</td><td>Four role labels and hourly rates.</td><td>Annually, or when rates change</td></tr>
+              <tr><td>Multiplier tables</td><td>Complexity, familiarity, impact breadth, skill, clarity — each with a plain-English hint per level.</td><td>At recalibration</td></tr>
+              <tr><td>Who performs each activity</td><td>The activity→role matrix, the PERT/manual default mix and the process-overhead mix.</td><td>Rarely</td></tr>
+              <tr><td>Issue type catalog</td><td>Fourteen built-in types plus any you add. Each shows the hours it <em>produces</em> at the reference point, not just its inputs.</td><td>At recalibration</td></tr>
+              <tr><td>Reset</td><td>Restore built-in types, or reset all settings. Neither touches your issues.</td><td>As needed</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="callout">
+          <span class="tag">Self-checking</span>
+          <p>
+            The role matrix shows a live sum per row. It turns amber when a row misses 1.0. Rows that miss are
+            normalised rather than rejected, so <code>2 / 2 / 0 / 0</code> behaves exactly as
+            <code>0.5 / 0.5 / 0 / 0</code>.
+          </p>
+        </div>
+      </section>
+
+      <section id="s-3-6">
+        <h3><span class="n">3.6</span>Exports and backup</h3>
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>Format</th><th>Use it for</th><th>Round-trips?</th></tr></thead>
+            <tbody>
+              <tr><td><strong>CSV</strong></td><td>Editing in Excel and importing back. Quoted fields, embedded commas and newlines all survive.</td><td>Yes</td></tr>
+              <tr><td><strong>Excel</strong></td><td>Sharing a formatted workbook: Summary, Issues and Type Catalog sheets.</td><td>No</td></tr>
+              <tr><td><strong>PDF</strong></td><td>A status pack or email attachment. Shows totals, process overhead, elapsed days and the issue table.</td><td>No</td></tr>
+              <tr><td><strong>Backup</strong></td><td>A complete JSON snapshot — issues, tuned settings and type catalog. Use this to move between machines or browsers.</td><td>Yes</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>
+          <strong>Restore backup</strong> replaces everything — issues, catalog and settings. <strong>Import CSV</strong>
+          appends issues to what is already there and leaves settings alone.
+        </p>
+        <div class="callout warn">
+          <span class="tag">Recommended routine</span>
+          <p>
+            Export a JSON backup at the end of every estimation session and keep it with the project's
+            documents. It is the only copy that survives a cleared browser.
+          </p>
+        </div>
+      </section>
+    </div>
+
+    <!-- ===================== PART 4 ============================== -->
+    <div class="part" id="part-4">
+      <span class="part-num">Part 4</span>
+      <h2>Model reference</h2>
+      <p class="part-lede">
+        The arithmetic, the shipped figures, and a worked example you can check by hand.
+      </p>
+
+      <section id="s-4-1">
+        <h3><span class="n">4.1</span>Formulas</h3>
+        <h4>Factor-driven effort</h4>
+        <pre><code>adjustedDev = baseHours × complexity × familiarity × impact × skill × clarity
+
+activity_i  = adjustedDev × ratio_i        (development's ratio is 1 by definition)
+subtotal    = Σ activity_i
+
+TOTAL       = subtotal × (1 + riskBuffer/100) + fixedProcessHours
+days        = TOTAL / hoursPerDay</code></pre>
+        <p>Two details in that last line are deliberate:</p>
+        <ul>
+          <li><strong>Fixed process hours are added, not scaled.</strong> Raising a change record costs about the same whether the fix is thirty minutes or three weeks. Treating it as a percentage under-estimates small tickets and over-estimates large ones.</li>
+          <li><strong>Contingency does not apply to it.</strong> A buffer covers unknowns in the work; the paperwork is a known quantity.</li>
+        </ul>
+
+        <h4>Three-point (PERT)</h4>
+        <pre><code>expected = (optimistic + 4 × mostLikely + pessimistic) / 6
+sd       = (pessimistic − optimistic) / 6
+
+68% confidence ≈ expected ± 1 sd
+95% confidence ≈ expected ± 2 sd</code></pre>
+
+        <h4>Cost</h4>
+        <pre><code>cost = Σ (activityHours × roleWeight × roleRate)</code></pre>
+        <p>
+          Contingency is spread pro-rata across activities before this split, and the flat process overhead is
+          routed through its own role mix, so role hours always re-sum to the issue total.
+        </p>
+
+        <h4>Duration</h4>
+        <pre><code>workingDays = TOTAL / (hoursPerDay × focusFactor)
+elapsedDays = workingDays + blockedDays</code></pre>
+        <div class="callout stop">
+          <span class="tag">Keep these apart</span>
+          <p>
+            Blocked time adds <strong>zero person-hours and zero cost</strong>. An issue stuck five days waiting
+            on a third party did not consume five days of anyone's effort. Folding that wait into effort would
+            inflate the invoice for work nobody did.
+          </p>
+        </div>
+      </section>
+
+      <section id="s-4-2">
+        <h3><span class="n">4.2</span>Issue type catalog</h3>
+        <p>
+          Fourteen types ship by default. All are editable, deletable and restorable, and you can add your own.
+          The final column is what the type produces at the reference point.
+        </p>
+        <div class="tablewrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Type</th><th class="num">Base dev h</th><th class="num">Contingency</th>
+                <th class="num">Fixed process</th><th class="num">At reference point</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td>Bug — Sev 1 / Critical</td><td class="num">4</td><td class="num">30%</td><td class="num">2 h</td><td class="num">23.6 h</td></tr>
+              <tr><td>Bug — Sev 2 / High</td><td class="num">5</td><td class="num">20%</td><td class="num">1 h</td><td class="num">20.5 h</td></tr>
+              <tr><td>Bug — Sev 3 / Medium</td><td class="num">4</td><td class="num">15%</td><td class="num">0.5 h</td><td class="num">13.2 h</td></tr>
+              <tr><td>Bug — Sev 4 / Low / Cosmetic</td><td class="num">2</td><td class="num">10%</td><td class="num">0.25 h</td><td class="num">5.4 h</td></tr>
+              <tr><td>Hotfix / Emergency Patch</td><td class="num">3</td><td class="num">30%</td><td class="num">3 h</td><td class="num">18.2 h</td></tr>
+              <tr><td>Change Request</td><td class="num">16</td><td class="num">15%</td><td class="num">2 h</td><td class="num">50.8 h</td></tr>
+              <tr><td>Enhancement</td><td class="num">12</td><td class="num">15%</td><td class="num">1.5 h</td><td class="num">35.7 h</td></tr>
+              <tr><td>New Feature</td><td class="num">32</td><td class="num">20%</td><td class="num">4 h</td><td class="num">122.3 h</td></tr>
+              <tr><td>Data Fix / Correction</td><td class="num">3</td><td class="num">25%</td><td class="num">3 h</td><td class="num">16.7 h</td></tr>
+              <tr><td>Configuration Change</td><td class="num">2</td><td class="num">15%</td><td class="num">1.5 h</td><td class="num">8.1 h</td></tr>
+              <tr><td>Tech Debt / Refactor</td><td class="num">20</td><td class="num">25%</td><td class="num">1 h</td><td class="num">80.5 h</td></tr>
+              <tr><td>Security Patch / Vulnerability Fix</td><td class="num">6</td><td class="num">25%</td><td class="num">3 h</td><td class="num">31.5 h</td></tr>
+              <tr><td>Performance Tuning</td><td class="num">10</td><td class="num">30%</td><td class="num">1.5 h</td><td class="num">51.6 h</td></tr>
+              <tr><td>Spike / Investigation (time-boxed)</td><td class="num">4</td><td class="num">0%</td><td class="num">0.5 h</td><td class="num">17.3 h</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>
+          Note how the flat process hours dominate the small tickets: a configuration change is 6.6 h of work
+          wrapped in 1.5 h of paperwork. That ratio is the reason the column is not a percentage.
+        </p>
+        <div class="callout stop">
+          <span class="tag">Read this before trusting the numbers</span>
+          <p>
+            These are <strong>heuristics, not measurements of your team.</strong> They reflect patterns that recur
+            widely in production support — testing at 25–35% of development, review and rework at 10–20%,
+            contingency of 10–25% for work with unknowns. They <em>will</em> be wrong for you at first. That is
+            why every figure is editable and why <a href="#s-2-8">§2.8</a> exists.
+          </p>
+          <p>
+            The fixed process hours are the most organisation-specific of all. If you have no change advisory
+            board, set them to zero. If you work under regulation, 3 h for a security patch may be optimistic.
+          </p>
+        </div>
+      </section>
+
+      <section id="s-4-3">
+        <h3><span class="n">4.3</span>Multiplier tables</h3>
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>Complexity</th><th class="num">×</th><th>Familiarity</th><th class="num">×</th><th>Impact breadth</th><th class="num">×</th></tr></thead>
+            <tbody>
+              <tr><td>Trivial</td><td class="num">0.50</td><td>Expert — wrote it</td><td class="num">0.80</td><td>1 module</td><td class="num">1.00</td></tr>
+              <tr><td>Low</td><td class="num">0.75</td><td>Familiar</td><td class="num">1.00</td><td>2–3 modules</td><td class="num">1.30</td></tr>
+              <tr><td>Medium</td><td class="num">1.00</td><td>Some exposure</td><td class="num">1.30</td><td>4–6 modules</td><td class="num">1.65</td></tr>
+              <tr><td>High</td><td class="num">1.75</td><td>New / legacy</td><td class="num">1.80</td><td>7+ / cross-system</td><td class="num">2.10</td></tr>
+              <tr><td>Very High</td><td class="num">3.00</td><td>—</td><td class="num"></td><td>—</td><td class="num"></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>Skill / seniority</th><th class="num">×</th><th>Clarity / reproducibility</th><th class="num">×</th></tr></thead>
+            <tbody>
+              <tr><td>Principal / Expert</td><td class="num">0.80</td><td>Fully specified / reliable repro</td><td class="num">1.00</td></tr>
+              <tr><td>Senior</td><td class="num">1.00</td><td>Mostly clear, minor gaps</td><td class="num">1.25</td></tr>
+              <tr><td>Mid-level</td><td class="num">1.35</td><td>Vague — needs investigation first</td><td class="num">1.60</td></tr>
+              <tr><td>Junior</td><td class="num">1.90</td><td>Intermittent / cannot reproduce</td><td class="num">2.50</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>
+          <strong>Skill is separate from familiarity on purpose.</strong> A principal engineer who has never seen
+          this service is fast at <em>reasoning</em> and slow at <em>locating</em>. Multiplying the two captures
+          that; a single "experience" slider could not.
+        </p>
+        <p>
+          <strong>Clarity is usually the largest unknown on a production defect.</strong> "It is sometimes slow"
+          and "here is a stack trace" are not the same job, however identical the eventual fix turns out to be.
+        </p>
+      </section>
+
+      <section id="s-4-4">
+        <h3><span class="n">4.4</span>Activity and role matrix</h3>
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>Activity</th><th class="num">Dev</th><th class="num">QA</th><th class="num">BA</th><th class="num">DevOps</th></tr></thead>
+            <tbody>
+              <tr><td>Analysis / Investigation</td><td class="num">0.5</td><td class="num">—</td><td class="num">0.5</td><td class="num">—</td></tr>
+              <tr><td>Design</td><td class="num">1.0</td><td class="num">—</td><td class="num">—</td><td class="num">—</td></tr>
+              <tr><td>Development</td><td class="num">1.0</td><td class="num">—</td><td class="num">—</td><td class="num">—</td></tr>
+              <tr><td>Unit Testing</td><td class="num">1.0</td><td class="num">—</td><td class="num">—</td><td class="num">—</td></tr>
+              <tr><td>Code Review &amp; Rework</td><td class="num">1.0</td><td class="num">—</td><td class="num">—</td><td class="num">—</td></tr>
+              <tr><td>QA &amp; Regression</td><td class="num">—</td><td class="num">1.0</td><td class="num">—</td><td class="num">—</td></tr>
+              <tr><td>UAT Support</td><td class="num">—</td><td class="num">0.5</td><td class="num">0.5</td><td class="num">—</td></tr>
+              <tr><td>Deployment / Release</td><td class="num">0.2</td><td class="num">—</td><td class="num">—</td><td class="num">0.8</td></tr>
+              <tr><td>Documentation</td><td class="num">0.5</td><td class="num">—</td><td class="num">0.5</td><td class="num">—</td></tr>
+              <tr><td><em>PERT / manual default mix</em></td><td class="num">0.60</td><td class="num">0.25</td><td class="num">0.10</td><td class="num">0.05</td></tr>
+              <tr><td><em>Fixed process overhead</em></td><td class="num">0.40</td><td class="num">0.10</td><td class="num">0.30</td><td class="num">0.20</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="s-4-5">
+        <h3><span class="n">4.5</span>Worked example</h3>
+        <p>
+          <strong>INC-4471</strong> — "Checkout fails with 500 for all card payments after 14:20 UTC."
+          Classified as <em>Bug — Sev 1 / Critical</em>. High complexity, familiar codebase, 2–3 modules
+          impacted, senior engineer, reliable reproduction, risk buffer left at the type default of 30%.
+        </p>
+        <pre><code>adjustedDev = 4 × 1.75 × 1.00 × 1.30 × 1.00 × 1.00  =   9.10 h
+
+  Analysis / Investigation   9.10 × 1.00  =  9.10 h
+  Design                     9.10 × 0.15  =  1.37 h
+  Development                9.10 × 1.00  =  9.10 h
+  Unit Testing               9.10 × 0.35  =  3.19 h
+  Code Review & Rework       9.10 × 0.25  =  2.28 h
+  QA & Regression            9.10 × 0.60  =  5.46 h
+  UAT Support                9.10 × 0.15  =  1.37 h
+  Deployment / Release       9.10 × 0.40  =  3.64 h
+  Documentation              9.10 × 0.25  =  2.28 h
+                                             ───────
+  subtotal                                   37.77 h
+  contingency (30%)                        + 11.33 h
+  fixed process overhead                   +  2.00 h
+                                             ───────
+  TOTAL EFFORT                               51.09 h   =  6.39 ideal days
+
+  at 65% focus                               51.09 / (8 × 0.65)  =  9.82 working days
+  blocked / waiting                                              +  0 days
+                                                                   ─────────
+  ELAPSED                                                          9.82 days</code></pre>
+        <p>
+          Note that analysis equals development for a Sev-1. That is the point of the type: the fix is often
+          small, and finding it is not.
+        </p>
+        <p>
+          The honest answer to "when will this be done?" is <strong>roughly ten working days</strong>, not the
+          6.4 person-days the Days column shows.
+        </p>
+      </section>
+    </div>
+
+    <!-- ===================== PART 5 ============================== -->
+    <div class="part" id="part-5">
+      <span class="part-num">Part 5</span>
+      <h2>Governance</h2>
+      <p class="part-lede">
+        A shared model only stays useful if changes to it are deliberate.
+      </p>
+
+      <section id="s-5-1">
+        <h3><span class="n">5.1</span>Who may change what</h3>
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>Change</th><th>Who</th><th>When</th></tr></thead>
+            <tbody>
+              <tr><td>Issue drivers on a row</td><td>Estimator</td><td>Any time before sign-off</td></tr>
+              <tr><td>Risk buffer on a row</td><td>Estimator, with a note saying why</td><td>Any time</td></tr>
+              <tr><td>Actual hours</td><td>Estimator or lead</td><td>At close</td></tr>
+              <tr><td>Role rates, currency, hours per day</td><td>Model owner</td><td>Annually or on change</td></tr>
+              <tr><td>Focus factor</td><td>Model owner</td><td>At recalibration, from observed data</td></tr>
+              <tr><td>Type baselines, ratios, process hours</td><td>Model owner</td><td>At recalibration only</td></tr>
+              <tr><td>Multiplier tables</td><td>Model owner</td><td>At recalibration only</td></tr>
+              <tr><td>Adding or deleting issue types</td><td>Model owner</td><td>With the team's agreement</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="callout warn">
+          <span class="tag">Before changing a baseline</span>
+          <p>
+            Export a JSON backup first, and record what you changed and why. Without that record, nobody can
+            tell later whether an improvement in accuracy came from better estimating or from moving the
+            goalposts.
+          </p>
+        </div>
+      </section>
+
+      <section id="s-5-2">
+        <h3><span class="n">5.2</span>Data and backup</h3>
+        <ul>
+          <li><strong>Where it lives.</strong> Browser <code>localStorage</code>, key <code>effort-calculator/state</code>. One machine, one browser, one profile.</li>
+          <li><strong>What survives.</strong> Refreshes, tab closes, browser restarts, machine restarts, and application upgrades.</li>
+          <li><strong>What destroys it.</strong> Clearing site data, private browsing sessions ending, and some corporate browser-cleanup policies.</li>
+          <li><strong>Upgrades are safe.</strong> A document saved by an older version keeps its exact numbers. New factors resolve to ×1 and fixed overhead defaults to zero rather than adopting the shipped figures, so an upgrade never silently changes a number you have already quoted. You opt in through <strong>Restore built-ins</strong>.</li>
+          <li><strong>Retention.</strong> Keep the JSON backup for as long as the estimates are being referenced — typically one release cycle beyond the last closed issue.</li>
+        </ul>
+      </section>
+
+      <section id="s-5-3">
+        <h3><span class="n">5.3</span>Known limitations</h3>
+        <ul>
+          <li><strong>Single user, single machine.</strong> There is no shared server. Two people estimating in parallel produce two separate lists; merge them by exporting CSV from one and importing into the other.</li>
+          <li><strong>No status, assignee or sprint tracking.</strong> Deliberately out of scope — this is a calculator, not a project tracker. Keep those in your existing tool.</li>
+          <li><strong>Elapsed days are sequential.</strong> The dashboard's elapsed figure assumes issues run one after another. It is not a schedule and does not model parallel work.</li>
+          <li><strong>Unmodelled drivers.</strong> Code health of the affected area, solution uncertainty, team-size coordination drag and CI pipeline speed all affect real effort and are not currently inputs. Where one of these dominates, reflect it in the risk buffer and say so in the notes.</li>
+          <li><strong>Accuracy statistics need volume.</strong> MAPE and bias on fewer than roughly twenty closed issues are noise. Do not retune from a handful of data points.</li>
+        </ul>
+      </section>
+    </div>
+
+    <!-- ===================== PART 6 ============================== -->
+    <div class="part" id="part-6">
+      <span class="part-num">Part 6</span>
+      <h2>Troubleshooting</h2>
+
+      <section id="s-6-1">
+        <h3><span class="n">6.1</span>Common problems</h3>
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>Symptom</th><th>Cause and fix</th></tr></thead>
+            <tbody>
+              <tr>
+                <td>Cost column is missing</td>
+                <td>Every role rate is still zero. Cost stays hidden deliberately, so the tool never shows a figure it invented. Set rates in <strong>Settings → Role rates</strong>.</td>
+              </tr>
+              <tr>
+                <td>⚠ next to an effort figure</td>
+                <td>Hover it. Usually the issue type was deleted, or PERT values are out of order — optimistic must be ≤ most likely ≤ pessimistic.</td>
+              </tr>
+              <tr>
+                <td>All my issues disappeared</td>
+                <td>Site data was cleared, or you are in a different browser or profile. Restore the most recent JSON backup.</td>
+              </tr>
+              <tr>
+                <td>Estimate-vs-actual block is empty</td>
+                <td>No issue has an actual logged yet. The block appears once at least one does.</td>
+              </tr>
+              <tr>
+                <td>Import CSV did nothing</td>
+                <td>The file needs <code>Issue Type</code> and <code>Description</code> column headers. Export a CSV from the tool first and use that as your template.</td>
+              </tr>
+              <tr>
+                <td>An imported row has the wrong type</td>
+                <td>The type name in the CSV did not match the catalog, so it fell back to the first type. The import notice names which ones.</td>
+              </tr>
+              <tr>
+                <td>Elapsed days look far too long</td>
+                <td>Check the focus factor. 65% is a planning default; if your team genuinely gets 85% of the day on task, set it.</td>
+              </tr>
+              <tr>
+                <td>A row-sum in the role matrix is amber</td>
+                <td>That row does not add to 1.0. It still works — the values are normalised — but the amber warns that the proportions may not be what you intended.</td>
+              </tr>
+              <tr>
+                <td>Table is cut off on a narrow screen</td>
+                <td>The issues table scrolls sideways inside its own container rather than hiding columns. Scroll it horizontally, or widen the window.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="s-6-2">
+        <h3><span class="n">6.2</span>Revision history</h3>
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>Rev</th><th>Date</th><th>Change</th></tr></thead>
+            <tbody>
+              <tr><td>1.0</td><td>9 Dec 2026</td><td>First issue. Covers the v2 model: five multipliers, flat process overhead, and duration modelled separately from effort.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p style="margin-top:18px;">
+          This document describes the model as implemented. When the model changes, this manual is updated in
+          the same commit — if the two ever disagree, the application is correct and this document is a bug.
+        </p>
+      </section>
+    </div>
+
+  </main>
+</div>
+
+<footer class="footer">
+  SOP-EST-001 · Revision 1.0 · Effort Calculator · Printed copies are uncontrolled.
+</footer>
+
+<button class="totop" id="totop" type="button">↑ Top</button>
+
+<script>
+(function () {
+  // Highlight the table-of-contents entry for whichever section is in view.
+  var links = Array.prototype.slice.call(document.querySelectorAll('.toc a'));
+  var byId = {};
+  links.forEach(function (a) {
+    var id = a.getAttribute('href').slice(1);
+    if (id) byId[id] = a;
+  });
+
+  // Sections only, never the part wrappers. A part spans every section inside
+  // it, so it is always in view and would permanently win, leaving the heading
+  // you are actually reading unmarked.
+  var targets = Object.keys(byId)
+    .filter(function (id) { return id.indexOf('s-') === 0; })
+    .map(function (id) { return document.getElementById(id); })
+    .filter(Boolean);
+
+  // The active entry is the last section whose top has crossed a marker line
+  // near the top of the viewport. An intersection band is tempting here but
+  // gets this wrong: while two sections overlap the band, "first in the band"
+  // marks the one you have just scrolled past rather than the one you are on.
+  var marker = 130;
+  var active = null;
+  var queued = false;
+
+  function sync() {
+    queued = false;
+    var current = targets[0];
+    for (var i = 0; i < targets.length; i += 1) {
+      if (targets[i].getBoundingClientRect().top <= marker) current = targets[i];
+      else break;
+    }
+    // Past the last section (the footer), keep the final entry lit.
+    if (window.innerHeight + window.scrollY >= document.body.scrollHeight - 4) {
+      current = targets[targets.length - 1];
+    }
+    if (!current || current === active) return;
+    active = current;
+    links.forEach(function (a) { a.classList.remove('active'); });
+    if (byId[current.id]) byId[current.id].classList.add('active');
+  }
+
+  function onScroll() {
+    if (queued) return;
+    queued = true;
+    window.requestAnimationFrame(sync);
+  }
+
+  if (targets.length) {
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    sync();
+  }
+
+  var btn = document.getElementById('totop');
+  if (btn) {
+    btn.addEventListener('click', function () {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+    window.addEventListener('scroll', function () {
+      btn.classList.toggle('show', window.scrollY > 700);
+    }, { passive: true });
+  }
+})();
+</script>
+
+</body>
+</html>

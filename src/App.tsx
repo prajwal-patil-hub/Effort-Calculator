@@ -50,6 +50,14 @@ function Shell() {
           ))}
         </div>
 
+        {/* A real link, not a tab: the manual is a separate static page served
+            alongside the app, so it opens in its own tab and never discards
+            unsaved work in the table. */}
+        <a className="manual-link" href="/manual/" target="_blank" rel="noopener noreferrer">
+          Manual
+          <span aria-hidden="true">↗</span>
+        </a>
+
         {issues.length > 0 && (
           <div className="topbar-totals">
             <div className="topbar-total">

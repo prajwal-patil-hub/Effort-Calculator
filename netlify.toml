@@ -1,0 +1,47 @@
+# Netlify deployment configuration.
+#
+# One site serves both: the calculator at `/` and the SOP & user manual at
+# `/manual/`. The manual is a plain HTML file in `public/`, which Vite copies
+# verbatim into `dist/`, so it needs no build step of its own.
+
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  # Match the Node major version the project is developed against.
+  NODE_VERSION = "22"
+
+# The calculator is a single-page app, so unknown paths fall back to its
+# entry point. Netlify serves a file that exists on disk before applying a
+# non-forced redirect, so `/manual/` resolves to the manual rather than
+# being rewritten to the app.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
+# Convenience alias so the manual can be linked as `/sop`.
+[[redirects]]
+  from = "/sop"
+  to = "/manual/"
+  status = 301
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    X-Frame-Options = "SAMEORIGIN"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+
+# Vite fingerprints asset filenames, so they can be cached indefinitely.
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+# The manual is not fingerprinted; revalidate so edits appear immediately.
+[[headers]]
+  for = "/manual/*"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"
